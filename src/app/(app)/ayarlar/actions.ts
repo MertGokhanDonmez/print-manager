@@ -49,3 +49,40 @@ export async function saveSettings(fd: FormData): Promise<FormState> {
   revalidatePath("/", "layout");
   return { ok: true, message: "Ayarlar kaydedildi." };
 }
+
+const platformSchema = z.object({
+  name: z.string({ required_error: "Zorunlu alan" }).trim().min(1, "Zorunlu alan").max(100),
+  commissionPct: num({ min: 0, max: 100 }),
+  commissionFixed: num({ min: 0 }),
+  active: bool(),
+});
+
+async function savePlatform(id: number | null, fd: FormData): Promise<FormState> {
+  const parsed = parseForm(platformSchema, fd);
+  if (!parsed.ok) return parsed.state;
+  const clash = await prisma.salesPlatform.findFirst({ where: { name: parsed.data.name, NOT: id ? { id } : undefined } });
+  if (clash) return { ok: false, message: "Bu isimde platform var.", errors: { name: "Bu isim kullanılıyor" } };
+  if (id == null) await prisma.salesPlatform.create({ data: parsed.data });
+  else await prisma.salesPlatform.update({ where: { id }, data: parsed.data });
+  revalidatePath("/", "layout");
+  return { ok: true, message: id == null ? "Platform eklendi." : "Kaydedildi." };
+}
+
+export async function createPlatform(fd: FormData): Promise<FormState> {
+  return savePlatform(null, fd);
+}
+
+export async function updatePlatform(id: number, fd: FormData): Promise<FormState> {
+  return savePlatform(id, fd);
+}
+
+export async function deletePlatform(id: number): Promise<FormState> {
+  const [quotes, sales] = await Promise.all([
+    prisma.quote.count({ where: { platformId: id } }),
+    prisma.sale.count({ where: { platformId: id } }),
+  ]);
+  if (quotes + sales > 0) return { ok: false, message: "Teklif veya satışta kullanılıyor. Silmek yerine pasif yapın." };
+  await prisma.salesPlatform.delete({ where: { id } });
+  revalidatePath("/", "layout");
+  return { ok: true, message: "Silindi." };
+}

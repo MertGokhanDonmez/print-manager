@@ -1,5 +1,8 @@
-import { randomBytes } from "node:crypto";
+﻿import { randomBytes } from "node:crypto";
 import { z } from "zod";
+import type { QuoteDocData } from "@/components/quote-document";
+import type { CostResult } from "@/lib/cost/calculate";
+import type { PriceOption } from "@/lib/cost/pricing";
 import { computeCalc, type CalcState } from "@/lib/cost/quote";
 import { prisma } from "@/lib/db";
 import { UserError } from "@/lib/errors";
@@ -147,6 +150,49 @@ export function quoteState(breakdownJson: string): CalcState | null {
   } catch {
     return null;
   }
+}
+
+export interface QuoteBreakdown {
+  state: CalcState | null;
+  cost: CostResult | null;
+  options: PriceOption[];
+}
+
+export function parseBreakdown(json: string): QuoteBreakdown {
+  try {
+    const p = JSON.parse(json) as { cost?: CostResult; options?: PriceOption[] };
+    return { state: quoteState(json), cost: p.cost ?? null, options: p.options ?? [] };
+  } catch {
+    return { state: null, cost: null, options: [] };
+  }
+}
+
+export function quoteDocData(
+  q: {
+    id: number;
+    name: string;
+    customer: string | null;
+    createdAt: Date;
+    quantity: number;
+    unitPrice: number | null;
+    vatPct: number | null;
+    shippingCost: number;
+    isEstimate: boolean;
+  },
+  currency: string,
+): QuoteDocData {
+  return {
+    id: q.id,
+    name: q.name,
+    customer: q.customer,
+    createdAt: q.createdAt,
+    quantity: q.quantity,
+    unitPrice: q.unitPrice ?? 0,
+    vatPct: q.vatPct,
+    shippingIncluded: q.shippingCost > 0,
+    isEstimate: q.isEstimate,
+    currency,
+  };
 }
 
 export function newShareToken(): string {

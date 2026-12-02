@@ -139,6 +139,13 @@ export default async function SettingsPage() {
         </div>
       </ActionForm>
 
+      <Card title="Satış platformları" className="mt-4">
+        <p className="text-sm text-gray-600">Etsy, Instagram, doğrudan satış gibi kanalların komisyonları.</p>
+        <Link href="/ayarlar/platformlar" className="mt-2 inline-block text-sm font-medium text-blue-700 hover:underline">
+          Platformları yönet →
+        </Link>
+      </Card>
+
       <Card title="Yedekleme" className="mt-4">
         <p className="text-sm text-gray-600">
           JSON/CSV dışa ve içe aktarma, tüm tablolar dolduktan sonra (Aşama 6) eklenecek.

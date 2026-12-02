@@ -16,6 +16,10 @@ async function main() {
     await prisma.partType.createMany({ data: PART_TYPES });
   }
 
+  if ((await prisma.salesPlatform.count()) === 0) {
+    await prisma.salesPlatform.create({ data: { name: "Doğrudan satış", commissionPct: 0, commissionFixed: 0 } });
+  }
+
   if ((await prisma.printer.count()) === 0) {
     const types = await prisma.partType.findMany({ orderBy: { id: "asc" } });
     await prisma.printer.create({

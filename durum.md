@@ -4,14 +4,14 @@ Bambu Lab A1 için 3D baskı maliyet ve yönetim uygulaması.
 
 ## Şu anki aşama
 
-Aşama 3 tamam. Sırada Aşama 4 (teklifler).
+Aşama 4 tamam. Sırada Aşama 5 (baskı ve satış kayıtları).
 
 ## Aşamalar
 
 - [x] 1. Veri modeli + ayarlar + yazıcı/parça yönetimi
 - [x] 2. Filament stoğu
 - [x] 3. Model yükleme, 3MF/G-code ayrıştırma ve maliyet hesaplama
-- [ ] 4. Fiyat önerisi ve teklif kaydetme
+- [x] 4. Fiyat önerisi ve teklif kaydetme
 - [ ] 5. Baskı/satış kayıtları ve otomatik güncellemeler
 - [ ] 6. Bakım planı, dashboard, JSON/CSV yedekleme
 - [ ] 7. Docker ve README
@@ -86,6 +86,15 @@ npm run dev
 - Sayfalar: `/hesapla` (yükleme, son dosyalar), `/hesapla/model/[id]`, `/hesapla/manuel`. Makara otomatik eşleşir (aynı tip, en yakın renk).
 - Başarısızlık riski: ayarda "geçmişten hesapla" açık ve en az 5 baskı kaydı varsa geçmiş oran.
 
+## Aşama 4 içeriği
+
+- Teklif kaydetme: hesaplayıcıdaki durum sunucuda zod ile doğrulanır, maliyet yeniden hesaplanır (tarayıcıdaki rakama güvenilmez). Tüm girdiler ve döküm `breakdownJson` içinde saklanır, sonradan ayar değişse de teklif aynı kalır.
+- `/teklifler` (durum filtresi), `/teklifler/[id]` (döküm, fiyat seçenekleri, durum, paylaşım linki, sil), `/teklifler/[id]/duzenle` (hesaplayıcıda açar), `/teklifler/[id]/belge` (yazdır/PDF).
+- PDF: tarayıcının yazdırma penceresinde "PDF olarak kaydet" ile. Ek kütüphane yok.
+- Paylaşım linki `/paylas/<token>`: menüsüz, müşteriye uygun belge. Maliyet, kâr, komisyon bilgisi gösterilmez. Link kaldırılabilir.
+- Satış platformları: `/ayarlar/platformlar` (ekle, düzenle, pasif yap, kullanılmıyorsa sil). Seed "Doğrudan satış" %0 ekler.
+- Sayfalar `src/app/(app)/` grubuna taşındı (menülü düzen); `/paylas` menüsüz.
+
 ## İşlem günlüğü
 
 - 2026-12-01: İstekler alındı. Prisma şeması, klasör yapısı ve 9 soru sunuldu (bulut oturumu).
@@ -101,3 +110,4 @@ npm run dev
 - 2026-12-02: Kullanıcı onayıyla `npm test`: 4 dosya, 32 test, hepsi geçti. Dev server logunda hata yok. Aşama 1 ve 2 commit edilip `origin/claude/bambu-lab-cost-app-8brct8` branch'ine push edildi.
 - 2026-12-02: Kullanıcı "sormadan son aşamaya kadar bitir" dedi. Açık sorular için varsayılanlar: giriş şifresi opsiyonel (APP_PASSWORD), teklif dili Türkçe, PDF tarayıcı yazdırma ile.
 - 2026-12-02: Aşama 3 yazıldı. `fflate` eklendi. tsc temiz, 76 test geçti. Dev server'a gerçek 3MF, G-code ve STL yüklendi, sayfalar 200, ekran görüntüsüyle kontrol edildi. Kontrol sırasında bulunan hata (farklı parçalar adet sayılıyordu) düzeltildi.
+- 2026-12-02: Aşama 4 yazıldı. Gerçek kayıt akışı denendi (kayıt, güncelleme, geçersiz ad hatası, paylaşım linki, yanlış token 404). Elle kontrol: 61,57 g × 1,1 × 0,5 + elektrik + yıpranma + %5 risk + 10 paketleme = 51,59 CZK, uygulamayla aynı. Not: PowerShell 5.1 ile metin değiştirince 2 dosyada Türkçe karakter bozuldu, dosyalar yeniden yazıldı.
