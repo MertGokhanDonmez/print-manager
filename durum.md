@@ -155,3 +155,4 @@ Sunucu (Docker): `docker compose up -d --build` (ayrıntı README.md). Docker bu
 - `calculateCost` için `platesOverride`; teklif şemasına `stl.parts`, `spacingMm`, `timeModel` eklendi, kayıtta otomatik hesaplanan süre ve gram saklanır.
 - Hesap ekranlarına (model, çoklu STL, dosyasız, teklif düzenle) üstte "← Yeni hesap" butonu: Hesapla başlangıcına döner.
 - Test: layout.test.ts (9 test), toplam 105 test geçiyor. 5 gerçek STL ile denendi: 1 set 1 tabla 4 sa 30 dk, 3 set 2 tabla, 10 set 4 tabla.
+- 2026-12-02: Bakım takibi görünür yapıldı (özellik vardı ama sadece yazıcı detayındaki "Bakım planı" butonundan açılıyordu). Menüye "Bakım" eklendi: tek yazıcıda doğrudan onun bakım planına gider, birden fazlada yazıcı listesi ve durum rozetleri (gecikti / yaklaşıyor / sorun yok). Yazıcılar sayfasındaki kartlara bakım durumu ve "Bakım planı →" linki eklendi. Bakım sayfasındayken menüde Bakım seçili görünür. tsc temiz.

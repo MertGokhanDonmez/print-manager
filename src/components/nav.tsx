@@ -12,12 +12,20 @@ const LINKS = [
   { href: "/satislar", label: "Satışlar" },
   { href: "/filament", label: "Filament" },
   { href: "/yazici", label: "Yazıcı" },
+  { href: "/bakim", label: "Bakım" },
   { href: "/ayarlar", label: "Ayarlar" },
 ];
 
 export function Nav() {
   const pathname = usePathname();
-  const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
+  const isActive = (href: string) => {
+    if (href === "/") return pathname === "/";
+    // Yazıcının bakım sayfası /yazici/[id]/bakim altında: menüde Bakım seçili görünsün
+    const maint = pathname.startsWith("/bakim") || /^\/yazici\/[^/]+\/bakim/.test(pathname);
+    if (href === "/bakim") return maint;
+    if (href === "/yazici" && maint) return false;
+    return pathname.startsWith(href);
+  };
 
   return (
     <nav className="sticky top-0 z-10 print:hidden border-b border-gray-200 bg-white md:h-screen md:w-56 md:shrink-0 md:border-b-0 md:border-r">

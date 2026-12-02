@@ -4,6 +4,7 @@ import { electricityCost } from "@/lib/cost/electricity";
 import { depreciationPerHour, partLifeStatus, wearCostPerHour } from "@/lib/cost/wear";
 import { prisma } from "@/lib/db";
 import { formatHours, formatMoney } from "@/lib/format";
+import { maintenanceStatus } from "@/lib/maintenance";
 import { getSettings } from "@/lib/settings";
 
 export default async function PrintersPage() {
@@ -12,7 +13,7 @@ export default async function PrintersPage() {
     prisma.printer.findMany({
       where: { archived: false },
       orderBy: { id: "asc" },
-      include: { parts: { where: { active: true } } },
+      include: { parts: { where: { active: true } }, maintenance: { where: { active: true } } },
     }),
   ]);
   const money = (v: number) => formatMoney(v, settings.currency);
@@ -43,6 +44,10 @@ export default async function PrintersPage() {
             const level = partLifeStatus(part, p.totalHours, settings.partWarnPct).level;
             return level === "warn" || level === "over";
           }).length;
+          const now = new Date();
+          const mLevels = p.maintenance.map((t) => maintenanceStatus(t, p.totalHours, now, p.createdAt).level);
+          const mOverdue = mLevels.filter((l) => l === "overdue").length;
+          const mSoon = mLevels.filter((l) => l === "soon").length;
           const perHour =
             wearCostPerHour(p.parts) + depreciationPerHour(p) + electricityCost(p.powerW, 1, settings.electricityTariff);
           return (
@@ -63,6 +68,19 @@ export default async function PrintersPage() {
                   value={money(perHour)}
                   hint="Yıpranma + amortisman + elektrik"
                 />
+              </div>
+              <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-gray-100 pt-3">
+                <span className="text-sm text-gray-600">Bakım:</span>
+                {mOverdue > 0 ? (
+                  <Badge color="red">{mOverdue} gecikti</Badge>
+                ) : mSoon > 0 ? (
+                  <Badge color="amber">{mSoon} yaklaşıyor</Badge>
+                ) : (
+                  <Badge color="green">Sorun yok</Badge>
+                )}
+                <Link href={`/yazici/${p.id}/bakim`} className="ml-auto text-sm font-medium text-blue-700 hover:underline">
+                  Bakım planı →
+                </Link>
               </div>
             </Card>
           );
