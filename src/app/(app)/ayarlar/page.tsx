@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { ActionForm, CheckboxField, Field, FormMessage, SubmitButton } from "@/components/form";
-import { Card, NumberInput, PageHeader, formGrid, inputClass } from "@/components/ui";
+import { Card, NumberInput, PageHeader, buttonClass, formGrid, inputClass } from "@/components/ui";
 import { getSettings } from "@/lib/settings";
 import { CURRENCIES, ROUNDING_MODES, ROUNDING_MODE_LABELS } from "@/lib/types";
 import { saveSettings } from "./actions";
+import { RestoreForm } from "./restore-form";
 
 export default async function SettingsPage() {
   const s = await getSettings();
@@ -148,8 +149,20 @@ export default async function SettingsPage() {
 
       <Card title="Yedekleme" className="mt-4">
         <p className="text-sm text-gray-600">
-          JSON/CSV dışa ve içe aktarma, tüm tablolar dolduktan sonra (Aşama 6) eklenecek.
+          Tüm veritabanı (ayarlar, yazıcılar, parçalar, makaralar, teklifler, baskılar, satışlar, bakım). Yüklenen model dosyaları ve
+          küçük resimler dahil değildir; onlar sunucudaki <code>uploads</code> klasöründedir.
         </p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <a href="/api/yedek?format=json" className={buttonClass.secondary}>
+            JSON indir
+          </a>
+          <a href="/api/yedek?format=csv" className={buttonClass.secondary}>
+            CSV indir (zip)
+          </a>
+        </div>
+        <div className="mt-4 border-t border-gray-100 pt-4">
+          <RestoreForm />
+        </div>
       </Card>
     </>
   );

@@ -4,7 +4,7 @@ Bambu Lab A1 için 3D baskı maliyet ve yönetim uygulaması.
 
 ## Şu anki aşama
 
-Aşama 5 tamam. Sırada Aşama 6 (bakım, dashboard, yedekleme).
+Aşama 6 tamam. Sırada Aşama 7 (Docker, README).
 
 ## Aşamalar
 
@@ -13,7 +13,7 @@ Aşama 5 tamam. Sırada Aşama 6 (bakım, dashboard, yedekleme).
 - [x] 3. Model yükleme, 3MF/G-code ayrıştırma ve maliyet hesaplama
 - [x] 4. Fiyat önerisi ve teklif kaydetme
 - [x] 5. Baskı/satış kayıtları ve otomatik güncellemeler
-- [ ] 6. Bakım planı, dashboard, JSON/CSV yedekleme
+- [x] 6. Bakım planı, dashboard, JSON/CSV yedekleme
 - [ ] 7. Docker ve README
 
 ## Çalıştırma (henüz denenmedi)
@@ -106,6 +106,13 @@ npm run dev
 - Sayfalar: `/baskilar` (filtre, toplam süre, başarısızlık oranı, kayıp), `/baskilar/yeni`, `/baskilar/[id]`, `/satislar` (tahsilat, net kâr, komisyon, KDV), `/satislar/yeni`, `/satislar/[id]`.
 - Başarısızlık riski "geçmişten hesapla" açıkken bu kayıtları kullanır (en az 5 baskı).
 
+## Aşama 6 içeriği
+
+- Bakım (`src/lib/maintenance.ts`, testli): her görev saat ve/veya gün aralığıyla; hangisi önce dolarsa. Aralığın son %10'unda "Yaklaşıyor", geçince "Gecikti". `/yazici/[id]/bakim`: yapıldı işaretle (not ile, geçmiş tutulur), ekle, düzenle, pasif yap, sil.
+- Varsayılan bakım görevleri (VARSAYIM, düzenlenebilir): plaka yıkama 50 sa; nozzle silecek/atık 100 sa; kayış gerginliği 200 sa veya 60 gün; Z vida milleri 300 sa veya 90 gün; X/Y raylar 300 sa veya 90 gün; fan/soğutucu temizliği 500 sa. Görevler eklendiği anda yapılmış sayılır. Yeni yazıcıda ve seed'de eklenir.
+- Pano: toplam net kâr (bu ay), KDV hariç satış ve marj, kayıtlı baskı süresi, başarısızlık oranı, yazıcı saatleri, filament stoğu, açık teklif; bakım, parça ve stok uyarıları; son 12 ay grafikleri (baskı saati, satış, net kâr, başarısız baskı). Grafikler tek seri, tek eksen, üzerine gelince değer, tablo görünümü var.
+- Yedekleme (`/ayarlar`): JSON indir, CSV indir (her tablo bir CSV, zip), JSON veya zip'ten geri yükle. Tablo listesi Prisma şemasından okunur, yeni tablo eklenince otomatik dahil olur. Geri yükleme tek transaction (hata olursa veri değişmez), "EVET" onayı ister. Yüklenen model dosyaları yedeğe dahil değil (`uploads` klasörü ayrıca yedeklenmeli).
+
 ## İşlem günlüğü
 
 - 2026-12-01: İstekler alındı. Prisma şeması, klasör yapısı ve 9 soru sunuldu (bulut oturumu).
@@ -123,3 +130,4 @@ npm run dev
 - 2026-12-02: Aşama 3 yazıldı. `fflate` eklendi. tsc temiz, 76 test geçti. Dev server'a gerçek 3MF, G-code ve STL yüklendi, sayfalar 200, ekran görüntüsüyle kontrol edildi. Kontrol sırasında bulunan hata (farklı parçalar adet sayılıyordu) düzeltildi.
 - 2026-12-02: Aşama 4 yazıldı. Gerçek kayıt akışı denendi (kayıt, güncelleme, geçersiz ad hatası, paylaşım linki, yanlış token 404). Elle kontrol: 61,57 g × 1,1 × 0,5 + elektrik + yıpranma + %5 risk + 10 paketleme = 51,59 CZK, uygulamayla aynı. Not: PowerShell 5.1 ile metin değiştirince 2 dosyada Türkçe karakter bozuldu, dosyalar yeniden yazıldı.
 - 2026-12-02: Aşama 5 yazıldı. 83 test geçti, tsc temiz. Gerçek veritabanında akış denendi: makara ekle, tekliften baskı (saat 150→152, stok 1000→938,43, maliyet 36,25 elle hesapla aynı), satış (kâr 130,80 elle aynı, teklif Kabul edildi), satışlı baskı silme engellendi, silince saat 150 ve stok 1000'e döndü. Test kayıtları temizlendi. Mobil görünüm kontrol edildi (grid'lere grid-cols-1 eklendi).
+- 2026-12-02: Aşama 6 yazıldı. 96 test geçti, tsc temiz. Yedek gidiş-dönüş denendi: JSON indir, CSV zip'ten geri yükle, tekrar indir: birebir aynı; JSON'dan geri yükle: aynı. Yanlış onay reddedildi. Grafikler örnek veriyle (8 ay, 23 baskı, 19 satış) ekran görüntüsüyle kontrol edildi, sonra örnek veri yedekten geri yüklenerek temizlendi.

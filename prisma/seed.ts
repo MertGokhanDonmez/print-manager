@@ -2,6 +2,16 @@ import { PrismaClient } from "@prisma/client";
 
 const prisma = new PrismaClient();
 
+// src/lib/maintenance.ts ile aynı liste (seed Docker'da da çalışsın diye bağımsız tutuldu)
+const DEFAULT_MAINTENANCE_TASKS = [
+  { name: "Plaka temizliği (bulaşık deterjanı ile yıkama)", description: "IPA günlük; deterjanla yıkama yapışma azalınca.", intervalHours: 50, intervalDays: null },
+  { name: "Nozzle silecek ve atık alanı temizliği", description: "Silicinin ve atık kanalının temizlenmesi.", intervalHours: 100, intervalDays: null },
+  { name: "Kayış gerginliği kontrolü", description: "X ve Y kayışları.", intervalHours: 200, intervalDays: 60 },
+  { name: "Z vida milleri temizlik ve yağlama", description: "Eski yağı silip ince kat yağ.", intervalHours: 300, intervalDays: 90 },
+  { name: "Y ve X ray temizliği ve yağlama", description: "Raylar ve rulmanlar.", intervalHours: 300, intervalDays: 90 },
+  { name: "Fan ve soğutucu toz temizliği", description: "Hotend fanı, parça soğutma fanı, soğutucu kanatçıklar.", intervalHours: 500, intervalDays: null },
+];
+
 const PART_TYPES = [
   { name: "Nozzle 0.4", category: "NOZZLE", defaultPrice: 250, expectedLifeHours: 500, flatCostPerHour: null },
   { name: "PEI plaka", category: "PLATE", defaultPrice: 800, expectedLifeHours: 1000, flatCostPerHour: null },
@@ -41,6 +51,14 @@ async function main() {
           })),
         },
       },
+    });
+  }
+
+  // Bakım görevi olmayan yazıcılara varsayılan görevler (o anda yapılmış sayılır)
+  const printers = await prisma.printer.findMany({ where: { maintenance: { none: {} } } });
+  for (const p of printers) {
+    await prisma.maintenanceTask.createMany({
+      data: DEFAULT_MAINTENANCE_TASKS.map((t) => ({ ...t, printerId: p.id, lastDoneAt: new Date(), lastDoneAtHours: p.totalHours })),
     });
   }
 }

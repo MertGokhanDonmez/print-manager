@@ -41,9 +41,14 @@ export default async function PrinterPage({ params }: { params: Promise<{ id: st
         title={printer.name}
         subtitle={printer.model}
         actions={
-          <LinkButton href="/yazici/parca-turleri" variant="secondary">
-            Parça türleri
-          </LinkButton>
+          <>
+            <LinkButton href={`/yazici/${printer.id}/bakim`} variant="secondary">
+              Bakım planı
+            </LinkButton>
+            <LinkButton href="/yazici/parca-turleri" variant="secondary">
+              Parça türleri
+            </LinkButton>
+          </>
         }
       />
 
