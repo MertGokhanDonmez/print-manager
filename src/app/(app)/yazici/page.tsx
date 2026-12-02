@@ -37,7 +37,7 @@ export default async function PrintersPage() {
         </Card>
       )}
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {printers.map((p) => {
           const warnCount = p.parts.filter((part) => {
             const level = partLifeStatus(part, p.totalHours, settings.partWarnPct).level;

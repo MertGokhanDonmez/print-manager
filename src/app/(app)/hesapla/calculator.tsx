@@ -12,7 +12,7 @@ import { ROUNDING_MODES, ROUNDING_MODE_LABELS } from "@/lib/types";
 import { saveQuote } from "../teklifler/actions";
 
 const box = "rounded-lg border border-gray-200 bg-white p-4 shadow-sm";
-const grid = "grid gap-3 sm:grid-cols-2 lg:grid-cols-3";
+const grid = "grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3";
 
 function Section({ title, children, right }: { title: string; children: ReactNode; right?: ReactNode }) {
   return (
@@ -110,7 +110,7 @@ export function Calculator({ refData, initial, quoteId }: { refData: CalcRef; in
   };
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
       <div className="space-y-4">
         {refData.model && (
           <div className={box}>
@@ -252,7 +252,7 @@ export function Calculator({ refData, initial, quoteId }: { refData: CalcRef; in
           )}
           <div className="space-y-3">
             {s.filaments.map((f, i) => (
-              <div key={i} className="grid gap-2 rounded-md border border-gray-100 p-3 sm:grid-cols-[auto_1fr_120px_120px_auto] sm:items-end">
+              <div key={i} className="grid grid-cols-1 gap-2 rounded-md border border-gray-100 p-3 sm:grid-cols-[auto_1fr_120px_120px_auto] sm:items-end">
                 <div className="flex items-center gap-2 sm:pb-2">
                   <span className="inline-block h-6 w-6 rounded-full border border-gray-300" style={{ backgroundColor: f.colorHex ?? "#e5e7eb" }} />
                   <span className="text-sm">
@@ -339,7 +339,7 @@ export function Calculator({ refData, initial, quoteId }: { refData: CalcRef; in
           ) : (
             <div className="space-y-2">
               {s.extras.map((e, i) => (
-                <div key={i} className="grid gap-2 sm:grid-cols-[1fr_120px_auto_auto] sm:items-center">
+                <div key={i} className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_120px_auto_auto] sm:items-center">
                   <input
                     className={inputClass}
                     placeholder="Ad"

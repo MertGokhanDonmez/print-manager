@@ -74,7 +74,7 @@ export default async function FilamentPage({ searchParams }: { searchParams: Pro
           <p className="text-sm text-gray-600">{showArchived ? "Arşivde makara yok." : "Henüz makara yok."}</p>
         </Card>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {rows.map(({ s, low, pct, perKg }) => (
             <Card key={s.id}>
               <div className="flex items-start gap-3">

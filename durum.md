@@ -4,7 +4,7 @@ Bambu Lab A1 için 3D baskı maliyet ve yönetim uygulaması.
 
 ## Şu anki aşama
 
-Aşama 4 tamam. Sırada Aşama 5 (baskı ve satış kayıtları).
+Aşama 5 tamam. Sırada Aşama 6 (bakım, dashboard, yedekleme).
 
 ## Aşamalar
 
@@ -12,7 +12,7 @@ Aşama 4 tamam. Sırada Aşama 5 (baskı ve satış kayıtları).
 - [x] 2. Filament stoğu
 - [x] 3. Model yükleme, 3MF/G-code ayrıştırma ve maliyet hesaplama
 - [x] 4. Fiyat önerisi ve teklif kaydetme
-- [ ] 5. Baskı/satış kayıtları ve otomatik güncellemeler
+- [x] 5. Baskı/satış kayıtları ve otomatik güncellemeler
 - [ ] 6. Bakım planı, dashboard, JSON/CSV yedekleme
 - [ ] 7. Docker ve README
 
@@ -95,6 +95,17 @@ npm run dev
 - Satış platformları: `/ayarlar/platformlar` (ekle, düzenle, pasif yap, kullanılmıyorsa sil). Seed "Doğrudan satış" %0 ekler.
 - Sayfalar `src/app/(app)/` grubuna taşındı (menülü düzen); `/paylas` menüsüz.
 
+## Aşama 5 içeriği
+
+- `src/lib/cost/records.ts` (testli): `jobCost` (gerçek gram × kg fiyatı + elektrik + yıpranma + amortisman; işçilik dahil değil), `saleProfit` (teklifle aynı kurallar: komisyon KDV dahil brütten, kâr KDV hariç gelirden).
+- Baskı kaydı (`src/lib/services/jobs.ts`), tek transaction: yazıcı saati artar (parça kullanımı yazıcı saatinden türediği için parçalar da güncellenir), makaralardan gram düşülür (hareket defterine PRINT), satır başı filament maliyeti saklanır.
+- Baskı silme: stok ve yazıcı saati geri alınır. Bağlı satış varsa veya baskıdan sonra parça takılmışsa silinmez.
+- Başarısız/iptal baskı: gerçekleşen süre ve gram girilir; "durduğu yer %" alanı plandan otomatik doldurur.
+- Baskı formu tekliften (`?teklif=`) veya dosyadan (`?model=&plate=`) dolar; makara aynı tip, en yakın renkle eşleşir. Stok yetersizse uyarı verir ama engellemez (gerçek kullanım).
+- Satış (`src/lib/services/sales.ts`): tekliften (işçilik ve risk dahil birim üretim maliyeti) veya baskıdan (makine maliyeti / adet) dolar. Teklifle satış yapılınca teklif "Kabul edildi" olur.
+- Sayfalar: `/baskilar` (filtre, toplam süre, başarısızlık oranı, kayıp), `/baskilar/yeni`, `/baskilar/[id]`, `/satislar` (tahsilat, net kâr, komisyon, KDV), `/satislar/yeni`, `/satislar/[id]`.
+- Başarısızlık riski "geçmişten hesapla" açıkken bu kayıtları kullanır (en az 5 baskı).
+
 ## İşlem günlüğü
 
 - 2026-12-01: İstekler alındı. Prisma şeması, klasör yapısı ve 9 soru sunuldu (bulut oturumu).
@@ -111,3 +122,4 @@ npm run dev
 - 2026-12-02: Kullanıcı "sormadan son aşamaya kadar bitir" dedi. Açık sorular için varsayılanlar: giriş şifresi opsiyonel (APP_PASSWORD), teklif dili Türkçe, PDF tarayıcı yazdırma ile.
 - 2026-12-02: Aşama 3 yazıldı. `fflate` eklendi. tsc temiz, 76 test geçti. Dev server'a gerçek 3MF, G-code ve STL yüklendi, sayfalar 200, ekran görüntüsüyle kontrol edildi. Kontrol sırasında bulunan hata (farklı parçalar adet sayılıyordu) düzeltildi.
 - 2026-12-02: Aşama 4 yazıldı. Gerçek kayıt akışı denendi (kayıt, güncelleme, geçersiz ad hatası, paylaşım linki, yanlış token 404). Elle kontrol: 61,57 g × 1,1 × 0,5 + elektrik + yıpranma + %5 risk + 10 paketleme = 51,59 CZK, uygulamayla aynı. Not: PowerShell 5.1 ile metin değiştirince 2 dosyada Türkçe karakter bozuldu, dosyalar yeniden yazıldı.
+- 2026-12-02: Aşama 5 yazıldı. 83 test geçti, tsc temiz. Gerçek veritabanında akış denendi: makara ekle, tekliften baskı (saat 150→152, stok 1000→938,43, maliyet 36,25 elle hesapla aynı), satış (kâr 130,80 elle aynı, teklif Kabul edildi), satışlı baskı silme engellendi, silince saat 150 ve stok 1000'e döndü. Test kayıtları temizlendi. Mobil görünüm kontrol edildi (grid'lere grid-cols-1 eklendi).

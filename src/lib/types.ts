@@ -48,7 +48,21 @@ export const SPOOL_MOVEMENT_LABELS: Record<SpoolMovementReason, string> = {
   MANUAL: "Elle düzeltme",
 };
 
-export const QUOTE_STATUSES = ["DRAFT", "SENT", "ACCEPTED", "REJECTED"] as const;
+export const JOB_STATUSES = ["SUCCESS", "FAILED", "CANCELLED"] as const;
+export type JobStatus = (typeof JOB_STATUSES)[number];
+export const JOB_STATUS_LABELS: Record<JobStatus, string> = {
+  SUCCESS: "Başarılı",
+  FAILED: "Başarısız",
+  CANCELLED: "İptal",
+};
+export function jobStatusLabel(value: string): string {
+  return (JOB_STATUS_LABELS as Record<string, string>)[value] ?? value;
+}
+export function jobStatusColor(value: string): "green" | "red" | "gray" {
+  return value === "SUCCESS" ? "green" : value === "FAILED" ? "red" : "gray";
+}
+
+export const QUOTE_STATUSES =["DRAFT", "SENT", "ACCEPTED", "REJECTED"] as const;
 export type QuoteStatus = (typeof QUOTE_STATUSES)[number];
 export const QUOTE_STATUS_LABELS: Record<QuoteStatus, string> = {
   DRAFT: "Taslak",

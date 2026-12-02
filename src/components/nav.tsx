@@ -8,6 +8,8 @@ const LINKS = [
   { href: "/", label: "Pano" },
   { href: "/hesapla", label: "Hesapla" },
   { href: "/teklifler", label: "Teklifler" },
+  { href: "/baskilar", label: "Baskılar" },
+  { href: "/satislar", label: "Satışlar" },
   { href: "/filament", label: "Filament" },
   { href: "/yazici", label: "Yazıcı" },
   { href: "/ayarlar", label: "Ayarlar" },

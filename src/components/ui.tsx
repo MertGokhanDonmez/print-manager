@@ -17,7 +17,7 @@ export const buttonClass = {
 
 export type ButtonVariant = keyof typeof buttonClass;
 
-export const formGrid = "grid gap-4 sm:grid-cols-2 lg:grid-cols-3";
+export const formGrid = "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3";
 
 export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: ReactNode; actions?: ReactNode }) {
   return (
