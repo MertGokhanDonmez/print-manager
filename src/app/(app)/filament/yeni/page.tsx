@@ -31,7 +31,7 @@ export default async function NewSpoolPage() {
             }}
           />
           <div className="max-w-xs">
-            <Field label="Şu an kalan (g)" name="remainingG" hint="Boşsa makara net gramı. Yarım makara için doldurun.">
+            <Field label="Şu an kalan (g)" name="remainingG" hint="Sadece filament, makara hariç. Boşsa makara net gramı (yeni makara). Tartıyla ölçeceksen makarayı ekledikten sonra Tartıyla güncelle'yi kullan.">
               <NumberInput name="remainingG" />
             </Field>
           </div>
