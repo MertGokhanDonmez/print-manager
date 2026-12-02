@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { ThemeToggle } from "./theme-toggle";
 
 const LINKS = [
   { href: "/", label: "Pano" },
@@ -20,10 +21,13 @@ export function Nav() {
 
   return (
     <nav className="sticky top-0 z-10 print:hidden border-b border-gray-200 bg-white md:h-screen md:w-56 md:shrink-0 md:border-b-0 md:border-r">
-      <div className="px-4 pt-3 md:py-5">
+      <div className="flex items-center justify-between gap-2 px-4 pt-3 md:block md:py-5">
         <Link href="/" className="text-lg font-semibold">
           Print Manager
         </Link>
+        <div className="md:mt-3">
+          <ThemeToggle />
+        </div>
       </div>
       <ul className="flex gap-1 overflow-x-auto px-2 py-2 md:flex-col md:px-3">
         {LINKS.map((l) => (

@@ -61,7 +61,7 @@ export function BarChart({ title, data, unit }: { title: string; data: BarDatum[
         </table>
       ) : (
         <svg viewBox={`0 0 ${W} ${H}`} className="mt-2 h-auto w-full" role="img" aria-label={title} onMouseLeave={() => setHover(null)}>
-          <line x1={padL} x2={W - padR} y1={zero} y2={zero} stroke="#d1d5db" strokeWidth={1} />
+          <line x1={padL} x2={W - padR} y1={zero} y2={zero} stroke="var(--color-gray-300, #d1d5db)" strokeWidth={1} />
           {data.map((d, i) => {
             const cx = padL + step * i + step / 2;
             const top = y(Math.max(0, d.value));
@@ -79,15 +79,15 @@ export function BarChart({ title, data, unit }: { title: string; data: BarDatum[
             return (
               <g key={d.label} onMouseEnter={() => setHover(i)} onFocus={() => setHover(i)} tabIndex={0} aria-label={`${d.label}: ${fmt(d.value)}`}>
                 <rect x={cx - step / 2} y={0} width={step} height={H} fill="transparent" />
-                {hover === i && <rect x={cx - step / 2 + 1} y={padT - 4} width={step - 2} height={H - padT - padB + 8} fill="#f3f4f6" rx={4} />}
-                {path && <path d={path} fill={hover == null || hover === i ? "#2563eb" : "#93c5fd"} />}
+                {hover === i && <rect x={cx - step / 2 + 1} y={padT - 4} width={step - 2} height={H - padT - padB + 8} fill="var(--color-gray-100, #f3f4f6)" rx={4} />}
+                {path && <path d={path} fill={hover == null || hover === i ? "var(--color-blue-600, #2563eb)" : "var(--color-blue-300, #93c5fd)"} />}
                 {label && (
-                  <text x={cx} y={neg ? y(d.value) + 12 : top - 6} textAnchor="middle" fontSize={13} fill="#374151">
+                  <text x={cx} y={neg ? y(d.value) + 12 : top - 6} textAnchor="middle" fontSize={13} fill="var(--color-gray-700, #374151)">
                     {fmt(d.value)}
                   </text>
                 )}
                 {(i % 2 === last % 2 || data.length <= 6) && (
-                  <text x={cx} y={H - 6} textAnchor="middle" fontSize={13} fill="#6b7280">
+                  <text x={cx} y={H - 6} textAnchor="middle" fontSize={13} fill="var(--color-gray-500, #6b7280)">
                     {d.label}
                   </text>
                 )}
