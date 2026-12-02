@@ -1,0 +1,53 @@
+// SQLite enum desteklemediği için String alanların izin verilen değerleri burada.
+
+export const PART_CATEGORIES = ["NOZZLE", "PLATE", "HOTEND", "OTHER"] as const;
+export type PartCategory = (typeof PART_CATEGORIES)[number];
+export const PART_CATEGORY_LABELS: Record<PartCategory, string> = {
+  NOZZLE: "Nozzle",
+  PLATE: "Baskı plakası",
+  HOTEND: "Hotend",
+  OTHER: "Diğer",
+};
+
+export function partCategoryLabel(value: string): string {
+  return (PART_CATEGORY_LABELS as Record<string, string>)[value] ?? value;
+}
+
+export const ROUNDING_MODES = ["NONE", "END_9", "END_0"] as const;
+export type RoundingMode = (typeof ROUNDING_MODES)[number];
+export const ROUNDING_MODE_LABELS: Record<RoundingMode, string> = {
+  NONE: "Yuvarlama yok",
+  END_9: "9 ile biten (yukarı)",
+  END_0: "0 ile biten (yukarı)",
+};
+
+export const CURRENCIES = ["CZK", "EUR", "USD", "TRY", "GBP", "PLN"] as const;
+
+/** Yaygın filament tipleri ve tipik yoğunlukları (g/cm³). Liste dışı tip de girilebilir. */
+export const MATERIAL_DENSITY: Record<string, number> = {
+  PLA: 1.24,
+  PETG: 1.27,
+  ABS: 1.04,
+  ASA: 1.07,
+  TPU: 1.21,
+  PC: 1.2,
+};
+export const MATERIALS = Object.keys(MATERIAL_DENSITY);
+export const DEFAULT_DENSITY = 1.24;
+
+export function defaultDensity(material: string): number {
+  return MATERIAL_DENSITY[material.trim().toUpperCase()] ?? DEFAULT_DENSITY;
+}
+
+export const SPOOL_MOVEMENT_REASONS = ["INITIAL", "PRINT", "WEIGH", "MANUAL"] as const;
+export type SpoolMovementReason = (typeof SPOOL_MOVEMENT_REASONS)[number];
+export const SPOOL_MOVEMENT_LABELS: Record<SpoolMovementReason, string> = {
+  INITIAL: "Başlangıç",
+  PRINT: "Baskı",
+  WEIGH: "Tartım",
+  MANUAL: "Elle düzeltme",
+};
+
+export function movementLabel(value: string): string {
+  return (SPOOL_MOVEMENT_LABELS as Record<string, string>)[value] ?? value;
+}

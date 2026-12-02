@@ -1,0 +1,41 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+
+// Diğer sayfalar ilgili aşamalarda eklenecek
+const LINKS = [
+  { href: "/", label: "Pano" },
+  { href: "/filament", label: "Filament" },
+  { href: "/yazici", label: "Yazıcı" },
+  { href: "/ayarlar", label: "Ayarlar" },
+];
+
+export function Nav() {
+  const pathname = usePathname();
+  const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
+
+  return (
+    <nav className="sticky top-0 z-10 border-b border-gray-200 bg-white md:h-screen md:w-56 md:shrink-0 md:border-b-0 md:border-r">
+      <div className="px-4 pt-3 md:py-5">
+        <Link href="/" className="text-lg font-semibold">
+          Print Manager
+        </Link>
+      </div>
+      <ul className="flex gap-1 overflow-x-auto px-2 py-2 md:flex-col md:px-3">
+        {LINKS.map((l) => (
+          <li key={l.href}>
+            <Link
+              href={l.href}
+              className={`block whitespace-nowrap rounded-md px-3 py-2 text-sm ${
+                isActive(l.href) ? "bg-blue-50 font-medium text-blue-700" : "text-gray-700 hover:bg-gray-100"
+              }`}
+            >
+              {l.label}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
