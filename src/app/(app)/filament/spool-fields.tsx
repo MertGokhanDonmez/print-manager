@@ -1,4 +1,6 @@
+import { ChoiceInput } from "@/components/choice-input";
 import { Field } from "@/components/form";
+import { BRAND_GROUPS } from "@/lib/brands";
 import { NumberInput, formGrid, inputClass } from "@/components/ui";
 import { toDateInput } from "@/lib/format";
 import { MATERIALS } from "@/lib/types";
@@ -32,15 +34,10 @@ export function SpoolFields({
   return (
     <div className={formGrid}>
       <Field label="Marka" name="brand">
-        <input name="brand" defaultValue={d.brand} className={inputClass} />
+        <ChoiceInput name="brand" groups={BRAND_GROUPS} defaultValue={d.brand} placeholder="Marka seçin" />
       </Field>
-      <Field label="Tip" name="material" hint="PLA, PETG, TPU...">
-        <input name="material" list="materials" defaultValue={d.material} autoComplete="off" className={inputClass} />
-        <datalist id="materials">
-          {MATERIALS.map((m) => (
-            <option key={m} value={m} />
-          ))}
-        </datalist>
+      <Field label="Tip" name="material" hint="Silk, mat gibi çeşitlerde PLA seçip farkı renk adına yazın.">
+        <ChoiceInput name="material" groups={[{ label: "Tip", options: MATERIALS }]} defaultValue={d.material} placeholder="Tip seçin" />
       </Field>
       <Field label="Renk adı" name="colorName">
         <input name="colorName" defaultValue={d.colorName} className={inputClass} />

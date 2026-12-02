@@ -32,7 +32,8 @@ export const MATERIAL_DENSITY: Record<string, number> = {
   TPU: 1.21,
   PC: 1.2,
 };
-export const MATERIALS = Object.keys(MATERIAL_DENSITY);
+/** Bambu Studio'daki filament tipi adlarıyla aynı (dosyadaki tiple makara eşleşmesi için). */
+export const MATERIALS = [...Object.keys(MATERIAL_DENSITY), "PA", "PLA-CF", "PETG-CF", "PA-CF", "PET-CF", "PVA", "HIPS"];
 export const DEFAULT_DENSITY = 1.24;
 
 export function defaultDensity(material: string): number {
