@@ -4,13 +4,13 @@ Bambu Lab A1 için 3D baskı maliyet ve yönetim uygulaması.
 
 ## Şu anki aşama
 
-Aşama 2 tamam, commit ve push edildi. Sırada Aşama 3 (3MF/G-code ayrıştırma, maliyet hesaplama); örnek dosyalar bekleniyor.
+Aşama 3 tamam. Sırada Aşama 4 (teklifler).
 
 ## Aşamalar
 
 - [x] 1. Veri modeli + ayarlar + yazıcı/parça yönetimi
 - [x] 2. Filament stoğu
-- [ ] 3. Model yükleme, 3MF/G-code ayrıştırma ve maliyet hesaplama
+- [x] 3. Model yükleme, 3MF/G-code ayrıştırma ve maliyet hesaplama
 - [ ] 4. Fiyat önerisi ve teklif kaydetme
 - [ ] 5. Baskı/satış kayıtları ve otomatik güncellemeler
 - [ ] 6. Bakım planı, dashboard, JSON/CSV yedekleme
@@ -72,6 +72,20 @@ npm run dev
 - Tip adı büyük harfe çevrilir (pla → PLA).
 - Kalan gram eksiye düşebilir (uyarı gösterilir), tartı ile düzeltilir.
 
+## Aşama 3 içeriği
+
+- Gerçek dosyalarla test edildi: kullanıcının bilgisayarındaki 2 adet A1 `.gcode.3mf` ve 1 adet `.gcode` `samples/` klasörüne kopyalandı (git dışı). Küçük olanı `test/fixtures/bambu-a1-plate6.gcode.3mf`, G-code'un başlık+son kısmı `test/fixtures/bambu-a1-single.gcode` olarak teste eklendi.
+- `src/lib/parsers/`: `threemf.ts` (slice_info.config: plate, süre, gram, nesne, filament tip/renk/slot; eksikse plate G-code başlığına düşer; küçük resim), `gcode.ts` (Bambu/Orca/Prusa başlıkları; çok renkte renk başına gram yoksa ekstrüzyon oranıyla bölüştürür), `stl.ts` (ikili/ASCII, hacim, alan, gram tahmini).
+- Plate başına adet: aynı isimli nesne kopyalarının sayısı (farklı isimli nesneler tek ürünün parçaları sayılır). Elle değiştirilebilir.
+- Bambu düz G-code'unda renk başına gram yok (sadece toplam), bu yüzden çok renkte ekstrüzyon oranı kullanılıyor ve uyarı gösteriliyor.
+- 4,7 MB G-code 129 ms, 3MF 8 ms'de ayrıştırılıyor.
+- `src/lib/cost/calculate.ts`: tüm kalemler ayrı satır (filament+fire, elektrik, yıpranma, amortisman, işçilik, ek malzeme, risk, paketleme, kargo); plate sayısı = adet / plate başına adet (yukarı).
+- `src/lib/cost/pricing.ts`: min/normal/premium çarpan, hedef marj, yuvarlama (9/0 ile biten, yukarı), KDV, komisyon (% + sabit), net kâr ve marj.
+- `src/lib/cost/quote.ts`: hesaplayıcı durumu; tarayıcıda canlı, sunucuda kayıtta aynı fonksiyon.
+- Yükleme: `POST /api/models` (aynı dosya tekrar yüklenirse mevcut kayıt), dosyalar `uploads/models`, küçük resimler `uploads/thumbs`.
+- Sayfalar: `/hesapla` (yükleme, son dosyalar), `/hesapla/model/[id]`, `/hesapla/manuel`. Makara otomatik eşleşir (aynı tip, en yakın renk).
+- Başarısızlık riski: ayarda "geçmişten hesapla" açık ve en az 5 baskı kaydı varsa geçmiş oran.
+
 ## İşlem günlüğü
 
 - 2026-12-01: İstekler alındı. Prisma şeması, klasör yapısı ve 9 soru sunuldu (bulut oturumu).
@@ -85,3 +99,5 @@ npm run dev
 - 2026-12-02: Kullanıcı `npm run dev` çalıştırdı (Next.js 15.5.29). `/`, `/yazici`, `/ayarlar` 200 döndü. Aşama 1 tamam sayıldı. Sürüm yükseltme kararı verilmedi, mevcut sürümlerle devam.
 - 2026-12-02: Aşama 2 (filament stoğu) dosyaları yazıldı. Şema değişmedi, migration gerekmiyor. Komut çalıştırılmadı.
 - 2026-12-02: Kullanıcı onayıyla `npm test`: 4 dosya, 32 test, hepsi geçti. Dev server logunda hata yok. Aşama 1 ve 2 commit edilip `origin/claude/bambu-lab-cost-app-8brct8` branch'ine push edildi.
+- 2026-12-02: Kullanıcı "sormadan son aşamaya kadar bitir" dedi. Açık sorular için varsayılanlar: giriş şifresi opsiyonel (APP_PASSWORD), teklif dili Türkçe, PDF tarayıcı yazdırma ile.
+- 2026-12-02: Aşama 3 yazıldı. `fflate` eklendi. tsc temiz, 76 test geçti. Dev server'a gerçek 3MF, G-code ve STL yüklendi, sayfalar 200, ekran görüntüsüyle kontrol edildi. Kontrol sırasında bulunan hata (farklı parçalar adet sayılıyordu) düzeltildi.

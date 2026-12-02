@@ -1,0 +1,550 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useMemo, useState, useTransition, type ReactNode } from "react";
+import { NumField } from "@/components/num-field";
+import { Alert, Badge, buttonClass, inputClass } from "@/components/ui";
+import { applyPlate, applyPlatform, applyPrinter, type CalcRef } from "@/lib/cost/calc-ref";
+import { computeCalc, stlGrams, type CalcFilament, type CalcState } from "@/lib/cost/quote";
+import type { PriceTier } from "@/lib/cost/pricing";
+import { formatHours, formatMoney, formatNumber, formatPct } from "@/lib/format";
+import { ROUNDING_MODES, ROUNDING_MODE_LABELS } from "@/lib/types";
+import { saveQuote } from "../teklifler/actions";
+
+const box = "rounded-lg border border-gray-200 bg-white p-4 shadow-sm";
+const grid = "grid gap-3 sm:grid-cols-2 lg:grid-cols-3";
+
+function Section({ title, children, right }: { title: string; children: ReactNode; right?: ReactNode }) {
+  return (
+    <section className={box}>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="font-semibold">{title}</h2>
+        {right}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function L({ label, hint, children }: { label: string; hint?: ReactNode; children: ReactNode }) {
+  return (
+    <label className="block">
+      <span className="text-sm font-medium text-gray-700">{label}</span>
+      <div className="mt-1">{children}</div>
+      {hint && <p className="mt-1 text-xs text-gray-500">{hint}</p>}
+    </label>
+  );
+}
+
+export function Calculator({ refData, initial, quoteId }: { refData: CalcRef; initial: CalcState; quoteId: number | null }) {
+  const router = useRouter();
+  const [s, setS] = useState<CalcState>(initial);
+  const [pending, startTransition] = useTransition();
+  const [saveMsg, setSaveMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const cur = refData.currency;
+  const money = (v: number) => formatMoney(v, cur);
+
+  const set = (patch: Partial<CalcState>) => setS((prev) => ({ ...prev, ...patch }));
+  const result = useMemo(() => computeCalc(s), [s]);
+  const { cost, options, selected } = result;
+
+  const hours = Math.floor(s.printTimeSec / 3600);
+  const minutes = Math.round((s.printTimeSec % 3600) / 60);
+  const setTime = (h: number, m: number) => set({ printTimeSec: Math.max(0, h) * 3600 + Math.max(0, m) * 60 });
+
+  const updateFilament = (i: number, patch: Partial<CalcFilament>) =>
+    setS((prev) => ({ ...prev, filaments: prev.filaments.map((f, j) => (j === i ? { ...f, ...patch } : f)) }));
+
+  const pickSpool = (i: number, spoolId: number | null) => {
+    const sp = refData.spools.find((x) => x.id === spoolId) ?? null;
+    setS((prev) => {
+      const filaments = prev.filaments.map((f, j) =>
+        j === i
+          ? {
+              ...f,
+              spoolId: sp?.id ?? null,
+              pricePerKg: sp?.pricePerKg ?? f.pricePerKg,
+              // Dosyadan gelmeyen satırlarda tip/renk makaradan alınır
+              ...(f.slot == null || prev.kind === "MANUAL" || prev.kind === "STL"
+                ? { material: sp?.material ?? f.material, colorHex: sp?.colorHex ?? f.colorHex }
+                : {}),
+            }
+          : f,
+      );
+      let stl = prev.stl;
+      if (stl && i === 0 && sp) {
+        stl = { ...stl, densityGcm3: sp.densityGcm3 };
+        filaments[0] = { ...filaments[0], grams: stlGrams(stl) };
+      }
+      return { ...prev, filaments, stl };
+    });
+  };
+
+  const updateStl = (patch: Partial<NonNullable<CalcState["stl"]>>) =>
+    setS((prev) => {
+      if (!prev.stl) return prev;
+      const stl = { ...prev.stl, ...patch };
+      const filaments = prev.filaments.length
+        ? prev.filaments.map((f, j) => (j === 0 ? { ...f, grams: stlGrams(stl) } : f))
+        : prev.filaments;
+      return { ...prev, stl, filaments };
+    });
+
+  const save = () => {
+    setSaveMsg(null);
+    startTransition(async () => {
+      try {
+        const res = await saveQuote(s, quoteId);
+        setSaveMsg({ ok: res.ok, text: res.message ?? "" });
+        if (res.ok && res.redirectTo) router.push(res.redirectTo);
+      } catch {
+        setSaveMsg({ ok: false, text: "Beklenmeyen bir hata oluştu." });
+      }
+    });
+  };
+
+  const plate = refData.plates.find((p) => p.index === s.plateIndex) ?? null;
+  const spoolShort = (id: number | null) => {
+    const sp = refData.spools.find((x) => x.id === id);
+    return sp && s.filaments.reduce((a, f) => a + (f.spoolId === id ? f.grams * cost.plates : 0), 0) > sp.remainingG;
+  };
+
+  return (
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="space-y-4">
+        {refData.model && (
+          <div className={box}>
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="font-medium">{refData.model.name}</p>
+              <Badge color="gray">{refData.model.fileType === "STL" ? "STL" : refData.model.fileType === "GCODE" ? "G-code" : "3MF"}</Badge>
+              {s.kind === "STL" && <Badge color="amber">TAHMİN</Badge>}
+            </div>
+            <p className="mt-1 text-xs text-gray-500">
+              {[refData.model.slicer, refData.model.printerModel].filter(Boolean).join(" · ")}
+            </p>
+            {refData.model.warnings.length > 0 && (
+              <div className="mt-2 space-y-1">
+                {refData.model.warnings.map((w) => (
+                  <Alert key={w}>{w}</Alert>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {s.kind === "STL" && (
+          <Alert>
+            STL dilimlenmemiş bir modeldir. Gram, hacim ve yüzey alanından <strong>tahmin</strong> edilir; baskı süresini
+            elle girin. Kesin değer için Bambu Studio&apos;da dilimleyip .gcode.3mf yükleyin.
+          </Alert>
+        )}
+
+        <Section title="Baskı">
+          <div className={grid}>
+            {refData.plates.length > 1 && (
+              <L label="Plate">
+                <select
+                  className={inputClass}
+                  value={s.plateIndex ?? ""}
+                  onChange={(e) => {
+                    const p = refData.plates.find((x) => x.index === Number(e.target.value));
+                    if (p) setS((prev) => applyPlate(prev, p, refData.spools));
+                  }}
+                >
+                  {refData.plates.map((p) => (
+                    <option key={p.index} value={p.index}>
+                      Plate {p.index} · {formatHours(p.printTimeSec / 3600)} · {formatNumber(p.weightG, 1)} g
+                    </option>
+                  ))}
+                </select>
+              </L>
+            )}
+            <L label="Yazıcı">
+              <select
+                className={inputClass}
+                value={s.printerId}
+                onChange={(e) => {
+                  const p = refData.printers.find((x) => x.id === Number(e.target.value));
+                  if (p) setS((prev) => applyPrinter(prev, p));
+                }}
+              >
+                {refData.printers.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+            </L>
+            <L label="Baskı süresi (plate başına)" hint={s.kind === "STL" ? "Elle girin." : undefined}>
+              <div className="flex items-center gap-2">
+                <NumField value={hours} onChange={(v) => setTime(v ?? 0, minutes)} ariaLabel="Saat" />
+                <span className="text-sm text-gray-500">sa</span>
+                <NumField value={minutes} onChange={(v) => setTime(hours, v ?? 0)} ariaLabel="Dakika" />
+                <span className="text-sm text-gray-500">dk</span>
+              </div>
+            </L>
+            <L label="Plate başına adet" hint={plate?.objectCount != null ? `Dosyada aynı nesneden ${plate.objectCount} kopya.` : undefined}>
+              <NumField value={s.piecesPerPlate} onChange={(v) => set({ piecesPerPlate: Math.max(1, Math.round(v ?? 1)) })} />
+            </L>
+            <L label="Toplam adet" hint={`${cost.plates} plate basılacak · ${formatHours(cost.printHours)}`}>
+              <NumField value={s.quantity} onChange={(v) => set({ quantity: Math.max(1, Math.round(v ?? 1)) })} />
+            </L>
+          </div>
+          {plate?.hasThumb && refData.model && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={`/api/models/${refData.model.id}/thumb/${plate.index}`}
+              alt={`Plate ${plate.index}`}
+              className="mt-3 h-32 w-32 rounded-md border border-gray-200 bg-gray-50 object-contain"
+            />
+          )}
+        </Section>
+
+        {s.stl && (
+          <Section title="STL tahmini" right={<Badge color="amber">TAHMİN</Badge>}>
+            <div className={grid}>
+              <L label="Hacim">
+                <p className="py-2 text-sm">{formatNumber(s.stl.volumeCm3, 2)} cm³</p>
+              </L>
+              <L label="Yüzey alanı">
+                <p className="py-2 text-sm">{formatNumber(s.stl.areaCm2, 1)} cm²</p>
+              </L>
+              <L label="Tahmini gram (plate başına)">
+                <p className="py-2 text-sm font-semibold">{formatNumber(stlGrams(s.stl), 1)} g</p>
+              </L>
+              <L label="Infill (%)">
+                <NumField value={s.stl.infillPct} onChange={(v) => updateStl({ infillPct: Math.min(100, v ?? 0) })} />
+              </L>
+              <L label="Duvar sayısı">
+                <NumField value={s.stl.wallCount} onChange={(v) => updateStl({ wallCount: Math.round(v ?? 0) })} />
+              </L>
+              <L label="Yoğunluk (g/cm³)">
+                <NumField value={s.stl.densityGcm3} onChange={(v) => updateStl({ densityGcm3: v ?? 1.24 })} />
+              </L>
+            </div>
+            <p className="mt-2 text-xs text-gray-500">
+              Kabuk = yüzey × duvar kalınlığı (duvar × 0,42 mm), iç hacim infill oranında dolu sayılır. Destek dahil değildir.
+            </p>
+          </Section>
+        )}
+
+        <Section
+          title="Filament"
+          right={
+            <button
+              type="button"
+              className="text-sm font-medium text-blue-700 hover:underline"
+              onClick={() =>
+                setS((prev) => ({
+                  ...prev,
+                  filaments: [...prev.filaments, { slot: null, material: "PLA", colorHex: null, grams: 0, spoolId: null, pricePerKg: 0 }],
+                }))
+              }
+            >
+              + Satır ekle
+            </button>
+          }
+        >
+          {refData.spools.length === 0 && (
+            <div className="mb-3">
+              <Alert>Stokta makara yok. Kg fiyatını elle girin veya Filament sayfasından makara ekleyin.</Alert>
+            </div>
+          )}
+          <div className="space-y-3">
+            {s.filaments.map((f, i) => (
+              <div key={i} className="grid gap-2 rounded-md border border-gray-100 p-3 sm:grid-cols-[auto_1fr_120px_120px_auto] sm:items-end">
+                <div className="flex items-center gap-2 sm:pb-2">
+                  <span className="inline-block h-6 w-6 rounded-full border border-gray-300" style={{ backgroundColor: f.colorHex ?? "#e5e7eb" }} />
+                  <span className="text-sm">
+                    {f.slot != null ? `Slot ${f.slot}` : "Ek"} · {f.material}
+                  </span>
+                </div>
+                <L label="Makara">
+                  <select className={inputClass} value={f.spoolId ?? ""} onChange={(e) => pickSpool(i, e.target.value ? Number(e.target.value) : null)}>
+                    <option value="">Elle fiyat</option>
+                    {refData.spools.map((sp) => (
+                      <option key={sp.id} value={sp.id}>
+                        {sp.label} · {formatNumber(sp.remainingG, 0)} g · {money(sp.pricePerKg)}/kg
+                      </option>
+                    ))}
+                  </select>
+                </L>
+                <L label="Gram (plate)">
+                  <NumField value={f.grams} onChange={(v) => updateFilament(i, { grams: Math.max(0, v ?? 0) })} />
+                </L>
+                <L label={`${cur}/kg`}>
+                  <NumField value={f.pricePerKg} onChange={(v) => updateFilament(i, { pricePerKg: Math.max(0, v ?? 0) })} />
+                </L>
+                <button
+                  type="button"
+                  className="text-sm text-red-700 hover:underline sm:pb-2"
+                  onClick={() => setS((prev) => ({ ...prev, filaments: prev.filaments.filter((_, j) => j !== i) }))}
+                >
+                  Sil
+                </button>
+                {spoolShort(f.spoolId) && (
+                  <p className="text-xs text-amber-700 sm:col-span-full">Bu makarada yeterli filament yok.</p>
+                )}
+              </div>
+            ))}
+          </div>
+        </Section>
+
+        <Section title="Makine, işçilik ve paylar">
+          <div className={grid}>
+            <L label="Hazırlık (dk, plate başına)">
+              <NumField value={s.prepMin} onChange={(v) => set({ prepMin: Math.max(0, v ?? 0) })} />
+            </L>
+            <L label="Son işlem (dk, adet başına)">
+              <NumField value={s.postMinPerPiece} onChange={(v) => set({ postMinPerPiece: Math.max(0, v ?? 0) })} />
+            </L>
+            <L label={`Saatlik ücret (${cur})`}>
+              <NumField value={s.laborHourlyRate} onChange={(v) => set({ laborHourlyRate: Math.max(0, v ?? 0) })} />
+            </L>
+            <L label="Güç (W)">
+              <NumField value={s.powerW} onChange={(v) => set({ powerW: Math.max(0, v ?? 0) })} />
+            </L>
+            <L label={`Elektrik (${cur}/kWh)`}>
+              <NumField value={s.electricityTariff} onChange={(v) => set({ electricityTariff: Math.max(0, v ?? 0) })} />
+            </L>
+            <L label={`Yıpranma (${cur}/sa)`} hint="Aktif parçaların toplamı.">
+              <NumField value={s.wearPerHour} onChange={(v) => set({ wearPerHour: Math.max(0, v ?? 0) })} />
+            </L>
+            <L label={`Amortisman (${cur}/sa)`}>
+              <NumField value={s.depreciationPerHour} onChange={(v) => set({ depreciationPerHour: Math.max(0, v ?? 0) })} />
+            </L>
+            <L label="Fire payı (%)">
+              <NumField value={s.wastePct} onChange={(v) => set({ wastePct: Math.max(0, v ?? 0) })} />
+            </L>
+            <L label="Başarısızlık riski (%)" hint={refData.failureRiskNote ?? undefined}>
+              <NumField value={s.failureRiskPct} onChange={(v) => set({ failureRiskPct: Math.min(100, Math.max(0, v ?? 0)) })} />
+            </L>
+          </div>
+        </Section>
+
+        <Section
+          title="Ek malzeme"
+          right={
+            <button
+              type="button"
+              className="text-sm font-medium text-blue-700 hover:underline"
+              onClick={() => setS((prev) => ({ ...prev, extras: [...prev.extras, { name: "", cost: 0, perPiece: true }] }))}
+            >
+              + Kalem ekle
+            </button>
+          }
+        >
+          {s.extras.length === 0 ? (
+            <p className="text-sm text-gray-500">Zımpara, boya, vida, mıknatıs vb. yok.</p>
+          ) : (
+            <div className="space-y-2">
+              {s.extras.map((e, i) => (
+                <div key={i} className="grid gap-2 sm:grid-cols-[1fr_120px_auto_auto] sm:items-center">
+                  <input
+                    className={inputClass}
+                    placeholder="Ad"
+                    value={e.name}
+                    onChange={(ev) =>
+                      setS((prev) => ({ ...prev, extras: prev.extras.map((x, j) => (j === i ? { ...x, name: ev.target.value } : x)) }))
+                    }
+                  />
+                  <NumField
+                    value={e.cost}
+                    ariaLabel="Tutar"
+                    onChange={(v) =>
+                      setS((prev) => ({ ...prev, extras: prev.extras.map((x, j) => (j === i ? { ...x, cost: Math.max(0, v ?? 0) } : x)) }))
+                    }
+                  />
+                  <select
+                    className={inputClass}
+                    value={e.perPiece ? "piece" : "order"}
+                    onChange={(ev) =>
+                      setS((prev) => ({
+                        ...prev,
+                        extras: prev.extras.map((x, j) => (j === i ? { ...x, perPiece: ev.target.value === "piece" } : x)),
+                      }))
+                    }
+                  >
+                    <option value="piece">Adet başına</option>
+                    <option value="order">Sipariş başına</option>
+                  </select>
+                  <button
+                    type="button"
+                    className="text-sm text-red-700 hover:underline"
+                    onClick={() => setS((prev) => ({ ...prev, extras: prev.extras.filter((_, j) => j !== i) }))}
+                  >
+                    Sil
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </Section>
+
+        <Section title="Satış">
+          <div className={grid}>
+            <L label={`Paketleme (${cur}, sipariş)`}>
+              <NumField value={s.packagingCost} onChange={(v) => set({ packagingCost: Math.max(0, v ?? 0) })} />
+            </L>
+            <L label={`Kargo (${cur}, sipariş)`}>
+              <NumField value={s.shippingCost} onChange={(v) => set({ shippingCost: Math.max(0, v ?? 0) })} />
+            </L>
+            <L label="Platform">
+              <select
+                className={inputClass}
+                value={s.platformId ?? ""}
+                onChange={(e) => {
+                  const p = refData.platforms.find((x) => x.id === Number(e.target.value)) ?? null;
+                  setS((prev) => applyPlatform(prev, p));
+                }}
+              >
+                <option value="">Platform yok</option>
+                {refData.platforms.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+            </L>
+            <L label="Komisyon (%)">
+              <NumField value={s.commissionPct} onChange={(v) => set({ commissionPct: Math.min(100, Math.max(0, v ?? 0)) })} />
+            </L>
+            <L label={`Sabit ücret (${cur}, sipariş)`}>
+              <NumField value={s.commissionFixed} onChange={(v) => set({ commissionFixed: Math.max(0, v ?? 0) })} />
+            </L>
+            <L label="KDV / DPH">
+              <div className="flex items-center gap-2">
+                <input type="checkbox" className="h-4 w-4" checked={s.vatEnabled} onChange={(e) => set({ vatEnabled: e.target.checked })} />
+                <NumField value={s.vatPct} onChange={(v) => set({ vatPct: Math.min(100, Math.max(0, v ?? 0)) })} ariaLabel="KDV oranı" />
+                <span className="text-sm text-gray-500">%</span>
+              </div>
+            </L>
+          </div>
+        </Section>
+
+        <Section title="Fiyatlandırma">
+          <div className={grid}>
+            <L label="Minimum çarpan">
+              <NumField value={s.multiplierMin} onChange={(v) => set({ multiplierMin: Math.max(0, v ?? 0) })} />
+            </L>
+            <L label="Normal çarpan">
+              <NumField value={s.multiplierNormal} onChange={(v) => set({ multiplierNormal: Math.max(0, v ?? 0) })} />
+            </L>
+            <L label="Premium çarpan">
+              <NumField value={s.multiplierPremium} onChange={(v) => set({ multiplierPremium: Math.max(0, v ?? 0) })} />
+            </L>
+            <L label="Hedef kâr marjı (%)" hint="KDV hariç gelire göre.">
+              <NumField
+                value={s.targetMarginPct}
+                allowNull
+                placeholder="ör. 40"
+                onChange={(v) => set({ targetMarginPct: v == null ? null : Math.min(99, v) })}
+              />
+            </L>
+            <L label={`Özel birim fiyat (${cur})`}>
+              <NumField value={s.customUnitPrice} allowNull placeholder="Elle fiyat" onChange={(v) => set({ customUnitPrice: v })} />
+            </L>
+            <L label="Yuvarlama">
+              <select className={inputClass} value={s.roundingMode} onChange={(e) => set({ roundingMode: e.target.value })}>
+                {ROUNDING_MODES.map((m) => (
+                  <option key={m} value={m}>
+                    {ROUNDING_MODE_LABELS[m]}
+                  </option>
+                ))}
+              </select>
+            </L>
+          </div>
+        </Section>
+      </div>
+
+      <aside className="space-y-4 lg:sticky lg:top-4 lg:self-start">
+        <section className={box}>
+          <h2 className="mb-2 font-semibold">Maliyet</h2>
+          <table className="w-full text-sm">
+            <tbody className="divide-y divide-gray-100">
+              {cost.lines.map((l) => (
+                <tr key={l.key} className={l.amount === 0 ? "text-gray-400" : ""}>
+                  <td className="py-1.5">{l.label}</td>
+                  <td className="py-1.5 text-right tabular-nums">{money(l.amount)}</td>
+                </tr>
+              ))}
+              <tr className="font-semibold">
+                <td className="py-2">Toplam maliyet</td>
+                <td className="py-2 text-right tabular-nums">{money(cost.totalCost)}</td>
+              </tr>
+              <tr>
+                <td className="py-1.5 text-gray-600">Birim maliyet ({cost.quantity} adet)</td>
+                <td className="py-1.5 text-right font-medium tabular-nums">{money(cost.unitTotalCost)}</td>
+              </tr>
+            </tbody>
+          </table>
+          <p className="mt-2 text-xs text-gray-500">
+            {cost.plates} plate · {formatHours(cost.printHours)} · {formatNumber(cost.filamentGrams, 1)} g filament
+          </p>
+        </section>
+
+        <section className={box}>
+          <h2 className="mb-2 font-semibold">Satış fiyatı</h2>
+          <div className="space-y-2">
+            {options.map((o) => (
+              <label
+                key={o.tier}
+                className={`block cursor-pointer rounded-md border p-3 ${s.selectedTier === o.tier ? "border-blue-500 bg-blue-50" : "border-gray-200"}`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="flex items-center gap-2 text-sm font-medium">
+                    <input
+                      type="radio"
+                      name="tier"
+                      checked={s.selectedTier === o.tier}
+                      onChange={() => set({ selectedTier: o.tier as PriceTier })}
+                    />
+                    {o.label}
+                  </span>
+                  <span className="text-lg font-semibold tabular-nums">{money(o.unitPrice)}</span>
+                </div>
+                <p className="mt-1 text-xs text-gray-600">
+                  Toplam {money(o.grossTotal)}
+                  {o.vat > 0 && ` · KDV ${money(o.vat)}`}
+                  {o.commission > 0 && ` · Komisyon ${money(o.commission)}`}
+                </p>
+                <p className={`text-xs font-medium ${o.profit < 0 ? "text-red-700" : "text-green-700"}`}>
+                  Net kâr {money(o.profit)} · Marj {formatPct(o.marginPct, 1)}
+                </p>
+              </label>
+            ))}
+            {s.targetMarginPct != null && !options.some((o) => o.tier === "MARGIN") && (
+              <p className="text-xs text-red-700">Bu komisyonla hedef marja ulaşılamıyor.</p>
+            )}
+          </div>
+        </section>
+
+        <section className={box}>
+          <h2 className="mb-2 font-semibold">{quoteId ? "Teklifi güncelle" : "Teklif olarak kaydet"}</h2>
+          <div className="space-y-2">
+            <L label="Teklif adı">
+              <input className={inputClass} value={s.name} onChange={(e) => set({ name: e.target.value })} />
+            </L>
+            <L label="Müşteri">
+              <input className={inputClass} value={s.customer} onChange={(e) => set({ customer: e.target.value })} />
+            </L>
+            <L label="Not">
+              <textarea className={inputClass} rows={2} value={s.notes} onChange={(e) => set({ notes: e.target.value })} />
+            </L>
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <button type="button" className={`${buttonClass.primary} disabled:opacity-50`} disabled={pending || !selected} onClick={save}>
+                {pending ? "Kaydediliyor…" : "Kaydet"}
+              </button>
+              {saveMsg && <p className={`text-sm ${saveMsg.ok ? "text-green-700" : "text-red-600"}`}>{saveMsg.text}</p>}
+            </div>
+            {selected && (
+              <p className="text-xs text-gray-500">
+                Seçili: {selected.label}, birim {money(selected.unitPrice)}
+              </p>
+            )}
+          </div>
+        </section>
+      </aside>
+    </div>
+  );
+}

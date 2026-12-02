@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 // Diğer sayfalar ilgili aşamalarda eklenecek
 const LINKS = [
   { href: "/", label: "Pano" },
+  { href: "/hesapla", label: "Hesapla" },
   { href: "/filament", label: "Filament" },
   { href: "/yazici", label: "Yazıcı" },
   { href: "/ayarlar", label: "Ayarlar" },
