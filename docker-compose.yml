@@ -1,0 +1,17 @@
+services:
+  print-manager:
+    build: .
+    image: print-manager:latest
+    container_name: print-manager
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      TZ: Europe/Prague
+      # Boş bırakılırsa giriş şifresi istenmez. İnternete açacaksanız mutlaka verin.
+      APP_PASSWORD: ${APP_PASSWORD:-}
+      # HTTPS arkasındaysa true yapın (çerez sadece HTTPS ile gönderilir)
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+    volumes:
+      - ./data:/app/data
+      - ./uploads:/app/uploads

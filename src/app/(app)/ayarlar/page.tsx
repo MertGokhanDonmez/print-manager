@@ -5,6 +5,8 @@ import { getSettings } from "@/lib/settings";
 import { CURRENCIES, ROUNDING_MODES, ROUNDING_MODE_LABELS } from "@/lib/types";
 import { saveSettings } from "./actions";
 import { RestoreForm } from "./restore-form";
+import { authEnabled } from "@/lib/auth";
+import { logout } from "../../giris/actions";
 
 export default async function SettingsPage() {
   const s = await getSettings();
@@ -164,6 +166,16 @@ export default async function SettingsPage() {
           <RestoreForm />
         </div>
       </Card>
+
+      {authEnabled() && (
+        <Card title="Oturum" className="mt-4">
+          <form action={logout}>
+            <button type="submit" className={buttonClass.secondary}>
+              Çıkış yap
+            </button>
+          </form>
+        </Card>
+      )}
     </>
   );
 }

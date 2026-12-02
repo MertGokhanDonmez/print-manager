@@ -4,7 +4,7 @@ Bambu Lab A1 için 3D baskı maliyet ve yönetim uygulaması.
 
 ## Şu anki aşama
 
-Aşama 6 tamam. Sırada Aşama 7 (Docker, README).
+Tüm aşamalar (1-7) tamam. Sırada sonraki faz: MQTT LAN modu ve birden çok yazıcı (mimari hazır).
 
 ## Aşamalar
 
@@ -14,24 +14,27 @@ Aşama 6 tamam. Sırada Aşama 7 (Docker, README).
 - [x] 4. Fiyat önerisi ve teklif kaydetme
 - [x] 5. Baskı/satış kayıtları ve otomatik güncellemeler
 - [x] 6. Bakım planı, dashboard, JSON/CSV yedekleme
-- [ ] 7. Docker ve README
+- [x] 7. Docker ve README
 
-## Çalıştırma (henüz denenmedi)
+## Çalıştırma
+
+Yerel geliştirme:
 
 ```
 npm install
-npx prisma migrate dev --name init
-npm run db:seed
-npm test
+npx prisma migrate dev
 npm run dev
 ```
 
-## Bekleyen sorular
+Sunucu (Docker): `docker compose up -d --build` (ayrıntı README.md). Docker bu makinede denenemedi; aynı standalone çıktı yerelde derlenip çalıştırılarak doğrulandı.
 
-5. Giriş şifresi olsun mu? Paylaşım linkleri şifresiz.
-6. Teklif PDF/link dili: Türkçe, Çekçe veya İngilizce?
-7. A1 alış fiyatı ve tarihi (ömür 5000 saat kabul edildi). Şimdilik fiyat 0, arayüzden girilecek.
-9. Aşama 3 için örnek `.gcode.3mf` (çok renkli/çok plate) ve `.gcode` dosyası.
+## Açık kalanlar (kullanıcı sormadan ilerle dedi, varsayılanla çözüldü)
+
+- Giriş şifresi: opsiyonel, `APP_PASSWORD` verilirse açılır. Paylaşım linkleri şifresiz.
+- Teklif belgesi ve paylaşım linki dili: Türkçe.
+- A1 alış fiyatı: 0, Yazıcı sayfasından girilmeli (girilmezse amortisman 0).
+- Bakım aralıkları varsayımdır, Bakım planı sayfasından düzenlenebilir.
+- `npm audit` uyarıları (dev araçları, büyük sürüm atlaması gerektiriyor) bilerek ertelendi.
 
 ## Alınan kararlar
 
@@ -57,7 +60,7 @@ npm run dev
 ## Aşama 1 içeriği
 
 - `prisma/schema.prisma`: tüm modeller (sonraki aşamalarınkiler dahil).
-- `prisma/seed.ts`: ayarlar, 4 parça türü, A1 yazıcı (150 saat, 100 W, 5000 saat ömür) ve parçaları.
+- `prisma/seed.mjs` (önceden seed.ts): ayarlar, 4 parça türü, A1 yazıcı (150 saat, 100 W, 5000 saat ömür) ve parçaları.
 - `src/lib/cost/wear.ts`, `electricity.ts`: saf fonksiyonlar + Vitest testleri.
 - `src/lib/services/parts.ts`: parça değiştirme (gerçek ömür kaydı), ortalama ömrü uygulama.
 - Sayfalar: `/` (pano, parça uyarıları), `/ayarlar`, `/yazici`, `/yazici/yeni`, `/yazici/[id]` (parçalar, ilerleme çubuğu, değiştir/düzenle/sil, değişim geçmişi, yazıcı bilgileri), `/yazici/parca-turleri`.
@@ -113,6 +116,14 @@ npm run dev
 - Pano: toplam net kâr (bu ay), KDV hariç satış ve marj, kayıtlı baskı süresi, başarısızlık oranı, yazıcı saatleri, filament stoğu, açık teklif; bakım, parça ve stok uyarıları; son 12 ay grafikleri (baskı saati, satış, net kâr, başarısız baskı). Grafikler tek seri, tek eksen, üzerine gelince değer, tablo görünümü var.
 - Yedekleme (`/ayarlar`): JSON indir, CSV indir (her tablo bir CSV, zip), JSON veya zip'ten geri yükle. Tablo listesi Prisma şemasından okunur, yeni tablo eklenince otomatik dahil olur. Geri yükleme tek transaction (hata olursa veri değişmez), "EVET" onayı ister. Yüklenen model dosyaları yedeğe dahil değil (`uploads` klasörü ayrıca yedeklenmeli).
 
+## Aşama 7 içeriği
+
+- İsteğe bağlı giriş: `APP_PASSWORD` tanımlıysa middleware tüm sayfaları `/giris`'e yönlendirir, API 401 döner, `/paylas/*` açık. Çerez şifreden türetilen HMAC (şifre değişince oturumlar düşer), 30 gün. Çıkış Ayarlar'da.
+- Docker: `Dockerfile` (node 22 slim, openssl, Next standalone, Prisma CLI 6.19.3), `docker-entrypoint.sh` (migrate deploy, seed, sunucu), `docker-compose.yml` (port 3000, `./data` ve `./uploads` volume, TZ Europe/Prague), `.dockerignore`, `.gitattributes` (sh dosyası LF).
+- Seed düz JavaScript'e çevrildi (`prisma/seed.mjs`), konteynerde tsx gerekmiyor. Seed tekrar çalışınca var olan veriye dokunmaz.
+- README.md: kurulum, ortam değişkenleri, hesap kuralları.
+- Düzeltmeler: menüde `print:hidden` sınıfı yapışıktı (alt kenarlık kaybolmuştu); yükleme yolu kontrolü kardeş klasörü de engelliyor.
+
 ## İşlem günlüğü
 
 - 2026-12-01: İstekler alındı. Prisma şeması, klasör yapısı ve 9 soru sunuldu (bulut oturumu).
@@ -131,3 +142,4 @@ npm run dev
 - 2026-12-02: Aşama 4 yazıldı. Gerçek kayıt akışı denendi (kayıt, güncelleme, geçersiz ad hatası, paylaşım linki, yanlış token 404). Elle kontrol: 61,57 g × 1,1 × 0,5 + elektrik + yıpranma + %5 risk + 10 paketleme = 51,59 CZK, uygulamayla aynı. Not: PowerShell 5.1 ile metin değiştirince 2 dosyada Türkçe karakter bozuldu, dosyalar yeniden yazıldı.
 - 2026-12-02: Aşama 5 yazıldı. 83 test geçti, tsc temiz. Gerçek veritabanında akış denendi: makara ekle, tekliften baskı (saat 150→152, stok 1000→938,43, maliyet 36,25 elle hesapla aynı), satış (kâr 130,80 elle aynı, teklif Kabul edildi), satışlı baskı silme engellendi, silince saat 150 ve stok 1000'e döndü. Test kayıtları temizlendi. Mobil görünüm kontrol edildi (grid'lere grid-cols-1 eklendi).
 - 2026-12-02: Aşama 6 yazıldı. 96 test geçti, tsc temiz. Yedek gidiş-dönüş denendi: JSON indir, CSV zip'ten geri yükle, tekrar indir: birebir aynı; JSON'dan geri yükle: aynı. Yanlış onay reddedildi. Grafikler örnek veriyle (8 ay, 23 baskı, 19 satış) ekran görüntüsüyle kontrol edildi, sonra örnek veri yedekten geri yüklenerek temizlendi.
+- 2026-12-02: Aşama 7 yazıldı. tsc temiz, 96 test geçti. `npm run build` hatasız (31 route + middleware). Standalone sunucu (`.next/standalone/server.js`) APP_PASSWORD ile 3001'de çalıştırıldı: şifresiz sayfalar /giris'e 307, API 401, paylaşım linki 200, doğru çerezle tüm sayfalar 200, yanlış çerez 307, üretim derlemesinde 3MF yükleme çalıştı. Docker imajı bu makinede Docker olmadığı için denenemedi.

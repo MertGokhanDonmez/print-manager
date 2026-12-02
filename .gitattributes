@@ -1,0 +1,5 @@
+* text=auto eol=lf
+*.sh text eol=lf
+*.3mf binary
+*.png binary
+*.stl binary

@@ -1,5 +1,5 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join, resolve, sep } from "node:path";
 
 /** Yüklenen dosyaların kökü. Docker'da UPLOAD_DIR=/app/uploads. */
 export function uploadRoot(): string {
@@ -10,7 +10,7 @@ export function uploadRoot(): string {
 export function uploadPath(relative: string): string {
   const root = uploadRoot();
   const full = resolve(root, relative);
-  if (!full.startsWith(root)) throw new Error("Geçersiz dosya yolu");
+  if (full !== root && !full.startsWith(root + sep)) throw new Error("Geçersiz dosya yolu");
   return full;
 }
 

@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-// Diğer sayfalar ilgili aşamalarda eklenecek
 const LINKS = [
   { href: "/", label: "Pano" },
   { href: "/hesapla", label: "Hesapla" },
@@ -20,7 +19,7 @@ export function Nav() {
   const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
 
   return (
-    <nav className="sticky top-0 z-10 print:hiddenborder-b border-gray-200 bg-white md:h-screen md:w-56 md:shrink-0 md:border-b-0 md:border-r">
+    <nav className="sticky top-0 z-10 print:hidden border-b border-gray-200 bg-white md:h-screen md:w-56 md:shrink-0 md:border-b-0 md:border-r">
       <div className="px-4 pt-3 md:py-5">
         <Link href="/" className="text-lg font-semibold">
           Print Manager
