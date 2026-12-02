@@ -147,3 +147,11 @@ Sunucu (Docker): `docker compose up -d --build` (ayrıntı README.md). Docker bu
 - 2026-12-02: Makara formunda marka ve tip açılır listeye çevrildi (listede yoksa "Diğer (yaz)"). Marka listesi `src/lib/brands.ts`: Çek markaları (Prusament, Fillamentum, Filament PM, Print With Smile, C-TECH), Çekya'da yaygın Avrupa markaları ve diğerleri. Tip listesine Bambu Studio tipleri eklendi (PA, PLA-CF, PETG-CF, PA-CF, PET-CF, PVA, HIPS); yeni tiplerin yoğunluğu girilmezse 1,24 kabul edilir. tsc temiz.
 - 2026-12-02: "Şu an kalan (g)" yardım metni netleştirildi (makara hariç sadece filament; tartı için Tartıyla güncelle).
 - 2026-12-02: Koyu mod eklendi. Menüde Sistem / Açık / Koyu seçici (tarayıcıda saklanır, Sistem işletim sisteminin temasını izler). Uygulama: `html.dark` altında Tailwind gri, mavi, yeşil, kırmızı, amber skalaları ters çevrilir (CSS değişkenleri, Tailwind'in kendi paletinden üretildi), sayfa dosyalarına dokunmadan tüm ekranlar koyulaşır. Açılışta yanıp sönmeyi önleyen betik `<head>`'de. Yazdırma/PDF her zaman açık renkte. Grafik renkleri tema değişkenlerine bağlandı. tsc temiz, pano ve hesaplama ekranı koyu modda ekran görüntüsüyle kontrol edildi.
+
+### 2026-12-02: Çoklu STL ve otomatik tabla/süre
+- Hesapla yüklemesi artık birden fazla dosya kabul ediyor (sadece STL; en fazla 100). Çoklu STL `/hesapla/stl?ids=...` sayfasını açar.
+- `src/lib/cost/layout.ts`: MaxRects yerleşimi (A1 256×256×256 mm, parça arası boşluk, 90° döndürme), sığmayan parçalar ayrı listelenir. Süre modeli: tabla başı sabit + gram × sn/g. Varsayılan 613 sn + 164,5 sn/g (12 gerçek A1 dilimlemesinden, ort. hata ~%21). Veritabanında en az 4 dilimlenmiş tabla varsa model onlardan kendini ayarlar.
+- Hesaplayıcı: parça tablosu (boyut, tahmini g, set başına adet, çıkar), set sayısı, tabla tabla döküm. Tabla sayısı, süre ve gram otomatik; sabit süre ve sn/g elle değiştirilebilir. Fiyat set başına.
+- `calculateCost` için `platesOverride`; teklif şemasına `stl.parts`, `spacingMm`, `timeModel` eklendi, kayıtta otomatik hesaplanan süre ve gram saklanır.
+- Hesap ekranlarına (model, çoklu STL, dosyasız, teklif düzenle) üstte "← Yeni hesap" butonu: Hesapla başlangıcına döner.
+- Test: layout.test.ts (9 test), toplam 105 test geçiyor. 5 gerçek STL ile denendi: 1 set 1 tabla 4 sa 30 dk, 3 set 2 tabla, 10 set 4 tabla.

@@ -36,6 +36,11 @@ export interface CostInput {
   packagingCost: number;
   /** Sipariş başına */
   shippingCost: number;
+  /**
+   * Tabla sayısı dışarıdan (çoklu STL yerleşimi). Verilirse printTimeSec ve filament gramları
+   * tabla başına ORTALAMA kabul edilir, piecesPerPlate kullanılmaz.
+   */
+  platesOverride?: number | null;
 }
 
 export type CostLineKey =
@@ -93,7 +98,8 @@ export function plateCount(quantity: number, piecesPerPlate: number): number {
 
 export function calculateCost(i: CostInput): CostResult {
   const quantity = Math.max(1, Math.floor(i.quantity));
-  const plates = plateCount(quantity, i.piecesPerPlate);
+  const plates =
+    i.platesOverride != null && i.platesOverride > 0 ? Math.round(i.platesOverride) : plateCount(quantity, i.piecesPerPlate);
   const printHours = (pos(i.printTimeSec) / 3600) * plates;
 
   const filamentGrams = i.filaments.reduce((s, f) => s + pos(f.grams), 0) * plates;

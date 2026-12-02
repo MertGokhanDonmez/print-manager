@@ -5,7 +5,7 @@ import { useMemo, useState, useTransition, type ReactNode } from "react";
 import { NumField } from "@/components/num-field";
 import { Alert, Badge, buttonClass, inputClass } from "@/components/ui";
 import { applyPlate, applyPlatform, applyPrinter, type CalcRef } from "@/lib/cost/calc-ref";
-import { computeCalc, stlGrams, type CalcFilament, type CalcState } from "@/lib/cost/quote";
+import { computeCalc, stlGrams, type CalcFilament, type CalcState, type CalcStlPart } from "@/lib/cost/quote";
 import type { PriceTier } from "@/lib/cost/pricing";
 import { formatHours, formatMoney, formatNumber, formatPct } from "@/lib/format";
 import { ROUNDING_MODES, ROUNDING_MODE_LABELS } from "@/lib/types";
@@ -46,7 +46,19 @@ export function Calculator({ refData, initial, quoteId }: { refData: CalcRef; in
 
   const set = (patch: Partial<CalcState>) => setS((prev) => ({ ...prev, ...patch }));
   const result = useMemo(() => computeCalc(s), [s]);
-  const { cost, options, selected } = result;
+  const { cost, options, selected, layout } = result;
+  /** Çoklu STL: tabla, süre ve gram otomatik */
+  const auto = !!layout && !layout.tooMany;
+  const eff = result.state;
+  const dur = (sec: number) => {
+    const m = Math.round(sec / 60);
+    return m >= 60 ? `${Math.floor(m / 60)} sa ${m % 60} dk` : `${m} dk`;
+  };
+  const setPart = (i: number, patch: Partial<CalcStlPart>) =>
+    setS((prev) => (prev.stl?.parts ? { ...prev, stl: { ...prev.stl, parts: prev.stl.parts.map((p, j) => (j === i ? { ...p, ...patch } : p)) } } : prev));
+  const removePart = (i: number) =>
+    setS((prev) => (prev.stl?.parts && prev.stl.parts.length > 1 ? { ...prev, stl: { ...prev.stl, parts: prev.stl.parts.filter((_, j) => j !== i) } } : prev));
+  const timeModel = s.stl?.timeModel ?? refData.stlTime.model;
 
   const hours = Math.floor(s.printTimeSec / 3600);
   const minutes = Math.round((s.printTimeSec % 3600) / 60);
@@ -132,12 +144,18 @@ export function Calculator({ refData, initial, quoteId }: { refData: CalcRef; in
           </div>
         )}
 
-        {s.kind === "STL" && (
-          <Alert>
-            STL dilimlenmemiş bir modeldir. Gram, hacim ve yüzey alanından <strong>tahmin</strong> edilir; baskı süresini
-            elle girin. Kesin değer için Bambu Studio&apos;da dilimleyip .gcode.3mf yükleyin.
-          </Alert>
-        )}
+        {s.kind === "STL" &&
+          (s.stl?.parts?.length ? (
+            <Alert>
+              STL dilimlenmemiş modeldir. Parçalar A1 tablasına (256×256 mm) otomatik yerleştirilir; tabla sayısı, gram ve süre{" "}
+              <strong>tahmindir</strong> (süre ortalama ±%20). Kesin değer için Bambu Studio&apos;da dilimleyip .gcode.3mf yükleyin.
+            </Alert>
+          ) : (
+            <Alert>
+              STL dilimlenmemiş bir modeldir. Gram, hacim ve yüzey alanından <strong>tahmin</strong> edilir; baskı süresini
+              elle girin. Kesin değer için Bambu Studio&apos;da dilimleyip .gcode.3mf yükleyin.
+            </Alert>
+          ))}
 
         <Section title="Baskı">
           <div className={grid}>
@@ -175,20 +193,35 @@ export function Calculator({ refData, initial, quoteId }: { refData: CalcRef; in
                 ))}
               </select>
             </L>
-            <L label="Baskı süresi (plate başına)" hint={s.kind === "STL" ? "Elle girin." : undefined}>
-              <div className="flex items-center gap-2">
-                <NumField value={hours} onChange={(v) => setTime(v ?? 0, minutes)} ariaLabel="Saat" />
-                <span className="text-sm text-gray-500">sa</span>
-                <NumField value={minutes} onChange={(v) => setTime(hours, v ?? 0)} ariaLabel="Dakika" />
-                <span className="text-sm text-gray-500">dk</span>
-              </div>
-            </L>
-            <L label="Plate başına adet" hint={plate?.objectCount != null ? `Dosyada aynı nesneden ${plate.objectCount} kopya.` : undefined}>
-              <NumField value={s.piecesPerPlate} onChange={(v) => set({ piecesPerPlate: Math.max(1, Math.round(v ?? 1)) })} />
-            </L>
-            <L label="Toplam adet" hint={`${cost.plates} plate basılacak · ${formatHours(cost.printHours)}`}>
-              <NumField value={s.quantity} onChange={(v) => set({ quantity: Math.max(1, Math.round(v ?? 1)) })} />
-            </L>
+            {auto ? (
+              <>
+                <L label="Set sayısı" hint="Her parçanın set başına adedi aşağıda. Fiyat set başına.">
+                  <NumField value={s.quantity} onChange={(v) => set({ quantity: Math.max(1, Math.round(v ?? 1)) })} />
+                </L>
+                <L label="Tabla ve süre (otomatik)">
+                  <p className="py-2 text-sm font-semibold">
+                    {cost.plates} tabla · {dur(layout!.totalSec)}
+                  </p>
+                </L>
+              </>
+            ) : (
+              <>
+                <L label="Baskı süresi (plate başına)" hint={s.kind === "STL" ? "Elle girin." : undefined}>
+                  <div className="flex items-center gap-2">
+                    <NumField value={hours} onChange={(v) => setTime(v ?? 0, minutes)} ariaLabel="Saat" />
+                    <span className="text-sm text-gray-500">sa</span>
+                    <NumField value={minutes} onChange={(v) => setTime(hours, v ?? 0)} ariaLabel="Dakika" />
+                    <span className="text-sm text-gray-500">dk</span>
+                  </div>
+                </L>
+                <L label="Plate başına adet" hint={plate?.objectCount != null ? `Dosyada aynı nesneden ${plate.objectCount} kopya.` : undefined}>
+                  <NumField value={s.piecesPerPlate} onChange={(v) => set({ piecesPerPlate: Math.max(1, Math.round(v ?? 1)) })} />
+                </L>
+                <L label="Toplam adet" hint={`${cost.plates} plate basılacak · ${formatHours(cost.printHours)}`}>
+                  <NumField value={s.quantity} onChange={(v) => set({ quantity: Math.max(1, Math.round(v ?? 1)) })} />
+                </L>
+              </>
+            )}
           </div>
           {plate?.hasThumb && refData.model && (
             // eslint-disable-next-line @next/next/no-img-element
@@ -200,7 +233,103 @@ export function Calculator({ refData, initial, quoteId }: { refData: CalcRef; in
           )}
         </Section>
 
-        {s.stl && (
+        {s.stl?.parts?.length ? (
+          <Section title="STL parçaları" right={<Badge color="amber">TAHMİN</Badge>}>
+            <div className="-mx-4 overflow-x-auto px-4">
+              <table className="w-full min-w-[520px] text-sm">
+                <thead className="text-left text-xs text-gray-500">
+                  <tr>
+                    <th className="py-1 font-medium">Parça</th>
+                    <th className="py-1 font-medium">Boyut (mm)</th>
+                    <th className="py-1 text-right font-medium">Tahmini g</th>
+                    <th className="w-24 py-1 pl-2 font-medium">Set başına</th>
+                    <th className="py-1" />
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100">
+                  {s.stl.parts.map((p, i) => (
+                    <tr key={i}>
+                      <td className="max-w-[14rem] truncate py-1.5" title={p.name}>
+                        {p.name}
+                      </td>
+                      <td className="py-1.5 tabular-nums text-gray-600">
+                        {formatNumber(p.sizeMm.x, 0)}×{formatNumber(p.sizeMm.y, 0)}×{formatNumber(p.sizeMm.z, 0)}
+                      </td>
+                      <td className="py-1.5 text-right tabular-nums">{formatNumber(layout?.partGrams[i] ?? 0, 1)}</td>
+                      <td className="py-1.5 pl-2">
+                        <NumField value={p.count} ariaLabel="Set başına adet" onChange={(v) => setPart(i, { count: Math.max(0, Math.round(v ?? 0)) })} />
+                      </td>
+                      <td className="py-1.5 pl-2 text-right">
+                        {s.stl!.parts!.length > 1 && (
+                          <button type="button" className="text-xs text-red-700 hover:underline" onClick={() => removePart(i)}>
+                            Çıkar
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <div className={`${grid} mt-3`}>
+              <L label="Infill (%)">
+                <NumField value={s.stl.infillPct} onChange={(v) => updateStl({ infillPct: Math.min(100, v ?? 0) })} />
+              </L>
+              <L label="Duvar sayısı">
+                <NumField value={s.stl.wallCount} onChange={(v) => updateStl({ wallCount: Math.round(v ?? 0) })} />
+              </L>
+              <L label="Yoğunluk (g/cm³)">
+                <NumField value={s.stl.densityGcm3} onChange={(v) => updateStl({ densityGcm3: v ?? 1.24 })} />
+              </L>
+              <L label="Parça arası boşluk (mm)">
+                <NumField value={s.stl.spacingMm ?? 5} onChange={(v) => updateStl({ spacingMm: Math.max(0, v ?? 0) })} />
+              </L>
+              <L label="Tabla başı sabit süre (dk)" hint="Isınma, kalibrasyon, temizlik.">
+                <NumField
+                  value={Math.round((timeModel.plateOverheadSec / 60) * 10) / 10}
+                  onChange={(v) => updateStl({ timeModel: { ...timeModel, plateOverheadSec: Math.max(0, (v ?? 0) * 60) } })}
+                />
+              </L>
+              <L
+                label="Gram başına süre (sn)"
+                hint={
+                  refData.stlTime.samples > 0
+                    ? `Yüklediğin ${refData.stlTime.samples} dilimlenmiş tabladan.`
+                    : "12 gerçek A1 dilimlemesinden. Dilimlenmiş dosya yükledikçe kendini ayarlar."
+                }
+              >
+                <NumField value={timeModel.secPerGram} onChange={(v) => updateStl({ timeModel: { ...timeModel, secPerGram: Math.max(0, v ?? 0) } })} />
+              </L>
+            </div>
+
+            {layout?.tooMany && (
+              <div className="mt-3">
+                <Alert tone="red">Toplam {layout.totalPieces} parça: otomatik yerleşim için çok fazla. Set sayısını veya adetleri azaltın.</Alert>
+              </div>
+            )}
+            {layout && layout.tooBig.length > 0 && (
+              <div className="mt-3">
+                <Alert tone="red">A1 tablasına sığmıyor (256×256×256 mm), hesaba katılmadı: {layout.tooBig.join(", ")}</Alert>
+              </div>
+            )}
+            {auto && (
+              <div className="mt-3 rounded-md bg-gray-50 p-3">
+                <p className="text-sm font-medium">
+                  {layout!.plates.length} tabla · {layout!.totalPieces} parça · {formatNumber(layout!.totalGrams, 1)} g · {dur(layout!.totalSec)}
+                </p>
+                <ul className="mt-1 space-y-0.5 text-xs text-gray-600">
+                  {layout!.plates.map((pl, i) => (
+                    <li key={i}>
+                      Tabla {i + 1}: {pl.pieces.map((x) => `${x.count}× ${x.name}`).join(", ")} · {formatNumber(pl.grams, 1)} g · {dur(pl.sec)}
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-1 text-xs text-gray-500">Yerleşim kutu boyutlarına göre; dilimleyici daha sıkı dizebilir.</p>
+              </div>
+            )}
+          </Section>
+        ) : s.stl ? (
           <Section title="STL tahmini" right={<Badge color="amber">TAHMİN</Badge>}>
             <div className={grid}>
               <L label="Hacim">
@@ -226,7 +355,7 @@ export function Calculator({ refData, initial, quoteId }: { refData: CalcRef; in
               Kabuk = yüzey × duvar kalınlığı (duvar × 0,42 mm), iç hacim infill oranında dolu sayılır. Destek dahil değildir.
             </p>
           </Section>
-        )}
+        ) : null}
 
         <Section
           title="Filament"
@@ -270,7 +399,13 @@ export function Calculator({ refData, initial, quoteId }: { refData: CalcRef; in
                   </select>
                 </L>
                 <L label="Gram (plate)">
-                  <NumField value={f.grams} onChange={(v) => updateFilament(i, { grams: Math.max(0, v ?? 0) })} />
+                  {auto && i === 0 ? (
+                    <p className="py-2 text-sm font-medium tabular-nums" title="Tabla başı ortalama, otomatik">
+                      {formatNumber(eff.filaments[0]?.grams ?? 0, 1)} <span className="text-xs font-normal text-gray-500">oto</span>
+                    </p>
+                  ) : (
+                    <NumField value={f.grams} onChange={(v) => updateFilament(i, { grams: Math.max(0, v ?? 0) })} />
+                  )}
                 </L>
                 <L label={`${cur}/kg`}>
                   <NumField value={f.pricePerKg} onChange={(v) => updateFilament(i, { pricePerKg: Math.max(0, v ?? 0) })} />

@@ -1,7 +1,8 @@
 // Hesaplayıcı için sunucu tarafı veri yükleme ve başlangıç durumu.
 import { failureRatePct, applyPlate, applyPlatform, applyPrinter, type CalcRef, type RefPlate } from "@/lib/cost/calc-ref";
 import { pricePerGram } from "@/lib/cost/filament";
-import { stlGrams, type CalcState } from "@/lib/cost/quote";
+import { DEFAULT_TIME_MODEL, fitTimeModel, type TimeModel } from "@/lib/cost/layout";
+import { stlGrams, stlLayout, type CalcState, type CalcStlPart } from "@/lib/cost/quote";
 import { depreciationPerHour, wearCostPerHour } from "@/lib/cost/wear";
 import { prisma } from "@/lib/db";
 import { getSettings, type AppSettings } from "@/lib/settings";
@@ -18,6 +19,41 @@ export async function effectiveFailureRisk(settings: AppSettings): Promise<{ pct
     return { pct: settings.failureRiskPct, note: `Geçmiş kayıt yetersiz (${success + failed} baskı), ayardaki %${settings.failureRiskPct} kullanıldı.` };
   }
   return { pct: Math.round(rate * 10) / 10, note: `Geçmiş ${success + failed} baskıdaki başarısızlık oranı.` };
+}
+
+/** STL süre modeli: yüklenen dilimlenmiş dosyalardan (en az 4 tabla) yoksa varsayılan. */
+export async function stlTimeModel(): Promise<{ model: TimeModel; samples: number }> {
+  const plates = await prisma.modelPlate.findMany({
+    where: { modelFile: { fileType: { in: ["GCODE_3MF", "GCODE"] } }, printTimeSec: { gt: 0 }, totalFilamentG: { gt: 0 } },
+    select: { printTimeSec: true, totalFilamentG: true },
+  });
+  const fit = fitTimeModel(plates.map((p) => ({ sec: p.printTimeSec, grams: p.totalFilamentG })));
+  return fit ? { model: fit, samples: plates.length } : { model: DEFAULT_TIME_MODEL, samples: 0 };
+}
+
+/** ModelFile kayıtlarından STL parçaları (rawMetadata: hacim, alan, boyut). */
+export async function loadStlParts(ids: number[]): Promise<CalcStlPart[]> {
+  const files = await prisma.modelFile.findMany({ where: { id: { in: ids }, fileType: "STL" } });
+  const byId = new Map(files.map((f) => [f.id, f]));
+  const parts: CalcStlPart[] = [];
+  for (const id of ids) {
+    const f = byId.get(id);
+    if (!f?.rawMetadata) continue;
+    try {
+      const m = JSON.parse(f.rawMetadata) as { volumeCm3: number; areaCm2: number; sizeMm?: { x: number; y: number; z: number } };
+      parts.push({
+        modelFileId: f.id,
+        name: f.name,
+        volumeCm3: m.volumeCm3,
+        areaCm2: m.areaCm2,
+        sizeMm: m.sizeMm ?? { x: 0, y: 0, z: 0 },
+        count: 1,
+      });
+    } catch {
+      // bozuk meta: parça atlanır
+    }
+  }
+  return parts;
 }
 
 export async function loadCalcRef(modelFileId: number | null): Promise<{ ref: CalcRef; settings: AppSettings; failurePct: number }> {
@@ -38,6 +74,7 @@ export async function loadCalcRef(modelFileId: number | null): Promise<{ ref: Ca
       : Promise.resolve(null),
     effectiveFailureRisk(settings),
   ]);
+  const stlTime = await stlTimeModel();
 
   let meta: { slicer?: string | null; printerModel?: string | null; warnings?: string[] } = {};
   try {
@@ -91,12 +128,13 @@ export async function loadCalcRef(modelFileId: number | null): Promise<{ ref: Ca
         }
       : null,
     failureRiskNote: risk.note,
+    stlTime,
   };
   return { ref, settings, failurePct: risk.pct };
 }
 
 /** Ayarlardan, seçili model ve plate'ten başlangıç durumu. */
-export function initialState(ref: CalcRef, settings: AppSettings, failurePct: number, stl: { volumeCm3: number; areaCm2: number } | null): CalcState {
+export function initialState(ref: CalcRef, settings: AppSettings, failurePct: number, stlParts: CalcStlPart[] | null): CalcState {
   const defaultPlatform = ref.platforms[0] ?? null;
   let s: CalcState = {
     kind: ref.model ? (ref.model.fileType as CalcState["kind"]) : "MANUAL",
@@ -139,15 +177,28 @@ export function initialState(ref: CalcRef, settings: AppSettings, failurePct: nu
   if (ref.printers[0]) s = applyPrinter(s, ref.printers[0]);
   s = applyPlatform(s, defaultPlatform);
   if (ref.plates[0]) s = applyPlate(s, ref.plates[0], ref.spools);
-  if (stl) {
+  if (stlParts && stlParts.length > 0) {
     const spool = ref.spools.find((x) => x.material === "PLA") ?? ref.spools[0] ?? null;
-    s.stl = { ...stl, infillPct: 15, wallCount: 2, densityGcm3: spool?.densityGcm3 ?? 1.24 };
+    s.kind = "STL";
+    s.modelFileId = stlParts.length === 1 ? stlParts[0].modelFileId : null;
+    s.name = stlParts.length === 1 ? stlParts[0].name : `${stlParts.length} parça`;
+    s.stl = {
+      volumeCm3: stlParts.reduce((a, p) => a + p.volumeCm3, 0),
+      areaCm2: stlParts.reduce((a, p) => a + p.areaCm2, 0),
+      infillPct: 15,
+      wallCount: 2,
+      densityGcm3: spool?.densityGcm3 ?? 1.24,
+      parts: stlParts,
+      spacingMm: 5,
+      timeModel: ref.stlTime.model,
+    };
+    const layout = stlLayout(s.stl, 1);
     s.filaments = [
       {
         slot: 1,
         material: spool?.material ?? "PLA",
         colorHex: spool?.colorHex ?? null,
-        grams: stlGrams(s.stl),
+        grams: layout ? layout.totalGrams : stlGrams(s.stl),
         spoolId: spool?.id ?? null,
         pricePerKg: spool?.pricePerKg ?? 0,
       },

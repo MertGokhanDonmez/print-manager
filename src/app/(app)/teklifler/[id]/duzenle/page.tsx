@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { Alert, PageHeader } from "@/components/ui";
+import { Alert, LinkButton, PageHeader } from "@/components/ui";
 import { prisma } from "@/lib/db";
 import { loadCalcRef } from "@/lib/services/calc-data";
 import { quoteState } from "@/lib/services/quotes";
@@ -16,7 +16,15 @@ export default async function EditQuotePage({ params }: { params: Promise<{ id: 
 
   return (
     <>
-      <PageHeader title={`Düzenle: ${q.name}`} subtitle="Kayıtlı değerler yüklendi. Ayarlar değişmiş olsa da teklifteki değerler korunur." />
+      <PageHeader
+        title={`Düzenle: ${q.name}`}
+        subtitle="Kayıtlı değerler yüklendi. Ayarlar değişmiş olsa da teklifteki değerler korunur."
+        actions={
+          <LinkButton href="/hesapla" variant="secondary">
+            ← Yeni hesap
+          </LinkButton>
+        }
+      />
       {!state ? (
         <Alert>Bu teklifin hesap detayı okunamadı, düzenlenemiyor.</Alert>
       ) : (

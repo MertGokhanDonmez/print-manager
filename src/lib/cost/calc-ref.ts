@@ -1,5 +1,6 @@
 // Hesaplayıcının referans verisi (yazıcılar, makaralar, platformlar, plate'ler) ve durum geçişleri.
 // Saf; hem sunucuda başlangıç durumu kurmak hem istemcide seçim değişimlerinde kullanılır.
+import type { TimeModel } from "./layout";
 import type { CalcFilament, CalcState } from "./quote";
 
 export interface RefPrinter {
@@ -60,6 +61,8 @@ export interface CalcRef {
   plates: RefPlate[];
   model: RefModel | null;
   failureRiskNote: string | null;
+  /** STL süre tahmini modeli ve kaynağı (kaç dilimlenmiş tabladan; 0 ise varsayılan) */
+  stlTime: { model: TimeModel; samples: number };
 }
 
 function rgb(hex: string | null): [number, number, number] | null {

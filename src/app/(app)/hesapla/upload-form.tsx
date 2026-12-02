@@ -4,30 +4,45 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { buttonClass } from "@/components/ui";
 
+const isStl = (f: File) => f.name.toLowerCase().endsWith(".stl");
+
 export function UploadForm() {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [drag, setDrag] = useState(false);
 
-  async function upload(file: File) {
-    setBusy(true);
+  async function uploadOne(file: File): Promise<number> {
+    const fd = new FormData();
+    fd.append("file", file);
+    const res = await fetch("/api/models", { method: "POST", body: fd });
+    const body = (await res.json().catch(() => ({}))) as { id?: number; error?: string };
+    if (!res.ok || body.id == null) throw new Error(`${file.name}: ${body.error ?? "yüklenemedi."}`);
+    return body.id;
+  }
+
+  async function upload(list: File[]) {
+    if (list.length === 0) return;
     setError(null);
+    if (list.length > 1 && !list.every(isStl)) {
+      setError("Birden fazla dosya sadece STL için. 3MF ve G-code dosyalarını tek tek yükleyin.");
+      return;
+    }
+    if (list.length > 100) {
+      setError("En fazla 100 STL.");
+      return;
+    }
     try {
-      const fd = new FormData();
-      fd.append("file", file);
-      const res = await fetch("/api/models", { method: "POST", body: fd });
-      const body = (await res.json().catch(() => ({}))) as { id?: number; error?: string };
-      if (!res.ok || body.id == null) {
-        setError(body.error ?? "Dosya yüklenemedi.");
-        return;
+      const ids: number[] = [];
+      for (let i = 0; i < list.length; i++) {
+        setBusy(list.length > 1 ? `Yükleniyor ${i + 1}/${list.length}…` : "Yükleniyor…");
+        ids.push(await uploadOne(list[i]));
       }
-      router.push(`/hesapla/model/${body.id}`);
-    } catch {
-      setError("Dosya yüklenemedi.");
-    } finally {
-      setBusy(false);
+      router.push(list.length === 1 ? `/hesapla/model/${ids[0]}` : `/hesapla/stl?ids=${ids.join(",")}`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Dosya yüklenemedi.");
+      setBusy(null);
     }
   }
 
@@ -42,28 +57,27 @@ export function UploadForm() {
       onDrop={(e) => {
         e.preventDefault();
         setDrag(false);
-        const f = e.dataTransfer.files[0];
-        if (f) upload(f);
+        upload(Array.from(e.dataTransfer.files));
       }}
     >
       <p className="text-sm text-gray-700">
-        Bambu Studio&apos;dan <strong>.gcode.3mf</strong> veya <strong>.gcode</strong>, ya da <strong>.stl</strong> (tahmin)
+        Bambu Studio&apos;dan <strong>.gcode.3mf</strong> veya <strong>.gcode</strong>, ya da bir veya birden fazla <strong>.stl</strong> (tahmin)
       </p>
       <input
         ref={input}
         type="file"
+        multiple
         accept=".3mf,.gcode,.stl"
         className="hidden"
         onChange={(e) => {
-          const f = e.target.files?.[0];
-          if (f) upload(f);
+          upload(Array.from(e.target.files ?? []));
           e.target.value = "";
         }}
       />
-      <button type="button" className={`${buttonClass.primary} mt-3 disabled:opacity-50`} disabled={busy} onClick={() => input.current?.click()}>
-        {busy ? "Yükleniyor…" : "Dosya seç"}
+      <button type="button" className={`${buttonClass.primary} mt-3 disabled:opacity-50`} disabled={busy != null} onClick={() => input.current?.click()}>
+        {busy ?? "Dosya seç"}
       </button>
-      <p className="mt-2 text-xs text-gray-500">veya dosyayı buraya sürükleyin</p>
+      <p className="mt-2 text-xs text-gray-500">veya dosyaları buraya sürükleyin. Birden fazla STL seçersen tabla sayısı ve süre otomatik hesaplanır.</p>
       {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
     </div>
   );

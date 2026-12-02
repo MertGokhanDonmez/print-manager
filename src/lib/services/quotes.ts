@@ -33,7 +33,28 @@ export const calcStateSchema = z.object({
     )
     .max(32),
   stl: z
-    .object({ volumeCm3: n0, areaCm2: n0, infillPct: n0.max(100), wallCount: n0, densityGcm3: n0 })
+    .object({
+      volumeCm3: n0,
+      areaCm2: n0,
+      infillPct: n0.max(100),
+      wallCount: n0,
+      densityGcm3: n0,
+      parts: z
+        .array(
+          z.object({
+            modelFileId: z.number().int().nullable(),
+            name: z.string().max(300),
+            volumeCm3: n0,
+            areaCm2: n0,
+            sizeMm: z.object({ x: n0, y: n0, z: n0 }),
+            count: z.number().int().min(0).max(1000),
+          }),
+        )
+        .max(100)
+        .nullish(),
+      spacingMm: n0.max(100).optional(),
+      timeModel: z.object({ plateOverheadSec: n0, secPerGram: n0 }).nullish(),
+    })
     .nullable(),
   wastePct: n0,
   powerW: n0,
@@ -72,8 +93,10 @@ export function parseCalcState(input: unknown): CalcState {
 
 /** Teklifi kaydeder veya günceller. Hesap sunucuda yeniden yapılır. */
 export async function saveQuote(input: unknown, quoteId: number | null): Promise<number> {
-  const s = parseCalcState(input);
-  const res = computeCalc(s);
+  const res = computeCalc(parseCalcState(input));
+  // Otomatik STL yerleşiminde süre, gram ve plate başı adet hesaptan gelir
+  const s = res.state;
+  if (res.layout?.tooMany) throw new UserError("Parça sayısı çok fazla, otomatik yerleşim yapılamadı.");
   if (!res.selected) throw new UserError("Seçili fiyat hesaplanamadı. Başka bir fiyat seçin.");
 
   const data = {
