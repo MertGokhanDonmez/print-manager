@@ -1,10 +1,13 @@
 import { NextResponse } from "next/server";
+import { requireAuth } from "@/lib/auth-server";
 import { UserError } from "@/lib/errors";
 import { saveUpload } from "@/lib/services/models";
 
 const MAX_BYTES = 300 * 1024 * 1024;
 
 export async function POST(req: Request) {
+  const denied = await requireAuth();
+  if (denied) return denied;
   try {
     const form = await req.formData();
     const file = form.get("file");

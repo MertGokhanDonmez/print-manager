@@ -17,6 +17,8 @@ export async function middleware(req: NextRequest) {
   return NextResponse.redirect(url);
 }
 
+// /api/models ve /api/yedek dosya yükler; middleware gövdeyi 10 MB'ta kestiği için hariç tutulur,
+// giriş kontrolü bu route'ların içinde requireAuth() ile yapılır.
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|api/models|api/yedek).*)"],
 };

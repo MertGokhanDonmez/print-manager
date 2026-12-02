@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { requireAuth } from "@/lib/auth-server";
 import { UserError } from "@/lib/errors";
 import { exportCsvZip, exportJson, readBackupFile, restoreTables } from "@/lib/services/backup";
 
@@ -9,6 +10,8 @@ function stamp() {
 }
 
 export async function GET(req: NextRequest) {
+  const denied = await requireAuth();
+  if (denied) return denied;
   const format = req.nextUrl.searchParams.get("format");
   if (format === "csv") {
     const zip = await exportCsvZip();
@@ -30,6 +33,8 @@ export async function GET(req: NextRequest) {
 const MAX = 200 * 1024 * 1024;
 
 export async function POST(req: NextRequest) {
+  const denied = await requireAuth();
+  if (denied) return denied;
   try {
     const fd = await req.formData();
     const file = fd.get("file");
