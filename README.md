@@ -79,3 +79,9 @@ Ortam değişkenleri:
 - Bambu düz `.gcode` dosyalarında renk başına gram yazmaz; çok renkli dosyada toplam gram ekstrüzyon oranıyla dağıtılır ve uyarı gösterilir. Kesin değer için `.gcode.3mf` kullanın.
 - `.gcode.3mf` dosyasında sadece dilimlenmiş plate'ler bulunur. Tüm plate'leri görmek için Bambu Studio'da "Tüm plate'leri dilimle" sonrası dışa aktarın.
 - Sonraki faz için hazır: yazıcı tablosunda seri no / IP / erişim kodu alanları ve `src/lib/printers/connector.ts` arayüzü (LAN modu MQTT ile canlı durum ve otomatik baskı kaydı), birden çok yazıcı desteği.
+
+## Günlük kullanım (hızlı mod)
+
+`npm run dev` geliştirme modudur: her sayfa ilk açılışta derlenir, yavaş ve çok bellek kullanır.
+Günlük kullanım için `npm run hizli`: kod değiştiyse önce derler (1-2 dk), sonra derlenmiş sunucuyu
+http://localhost:3000 adresinde açar. Derleme `.next-prod/` klasörüne yapılır.

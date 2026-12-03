@@ -34,11 +34,21 @@ export function UploadForm() {
       return;
     }
     try {
-      const ids: number[] = [];
-      for (let i = 0; i < list.length; i++) {
-        setBusy(list.length > 1 ? `Yükleniyor ${i + 1}/${list.length}…` : "Yükleniyor…");
-        ids.push(await uploadOne(list[i]));
-      }
+      // Aynı anda 4 dosya; sıra korunur
+      const ids: number[] = new Array(list.length);
+      let next = 0;
+      let done = 0;
+      setBusy(list.length > 1 ? `Yükleniyor 0/${list.length}…` : "Yükleniyor…");
+      const worker = async () => {
+        while (next < list.length) {
+          const i = next++;
+          ids[i] = await uploadOne(list[i]);
+          done++;
+          if (list.length > 1) setBusy(`Yükleniyor ${done}/${list.length}…`);
+        }
+      };
+      await Promise.all(Array.from({ length: Math.min(4, list.length) }, worker));
+      setBusy("Açılıyor…");
       router.push(list.length === 1 ? `/hesapla/model/${ids[0]}` : `/hesapla/stl?ids=${ids.join(",")}`);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Dosya yüklenemedi.");
