@@ -11,6 +11,8 @@ import { formatHours, formatMoney, formatNumber, formatPct } from "@/lib/format"
 import { ROUNDING_MODES, ROUNDING_MODE_LABELS } from "@/lib/types";
 import { saveQuote } from "../teklifler/actions";
 
+/** Dar adet kutusu (STL tablosu): tabloyu karta sığdırır */
+const countInputClass = `${inputClass.replace("w-full", "w-16").replace("px-3", "px-2")} text-right tabular-nums`;
 const box = "rounded-lg border border-gray-200 bg-white p-4 shadow-sm";
 const grid = "grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3";
 
@@ -254,33 +256,44 @@ export function Calculator({ refData, initial, quoteId }: { refData: CalcRef; in
         {s.stl?.parts?.length ? (
           <Section title="STL parçaları" right={<Badge color="amber">TAHMİN</Badge>}>
             <div className="-mx-4 overflow-x-auto px-4">
-              <table className="w-full min-w-[520px] text-sm">
+              <table className="w-full text-sm">
                 <thead className="text-left text-xs text-gray-500">
                   <tr>
                     <th className="py-1 font-medium">Parça</th>
-                    <th className="py-1 font-medium">Boyut (mm)</th>
-                    <th className="py-1 text-right font-medium">Tahmini g</th>
-                    <th className="w-24 py-1 pl-2 font-medium">Set başına</th>
-                    <th className="py-1" />
+                    <th className="py-1 pl-2 font-medium whitespace-nowrap">Boyut (mm)</th>
+                    <th className="py-1 pl-2 text-right font-medium whitespace-nowrap">Tahmini g</th>
+                    <th className="w-20 py-1 pl-2 font-medium whitespace-nowrap">Set başına</th>
+                    <th className="w-8 py-1" />
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
                   {s.stl.parts.map((p, i) => (
                     <tr key={i}>
-                      <td className="max-w-[14rem] truncate py-1.5" title={p.name}>
+                      <td className="max-w-[10rem] truncate py-1.5" title={p.name}>
                         {p.name}
                       </td>
-                      <td className="py-1.5 tabular-nums text-gray-600">
+                      <td className="py-1.5 pl-2 whitespace-nowrap tabular-nums text-gray-600">
                         {formatNumber(p.sizeMm.x, 0)}×{formatNumber(p.sizeMm.y, 0)}×{formatNumber(p.sizeMm.z, 0)}
                       </td>
-                      <td className="py-1.5 text-right tabular-nums">{formatNumber(layout?.partGrams[i] ?? 0, 1)}</td>
-                      <td className="py-1.5 pl-2">
-                        <NumField value={p.count} ariaLabel="Set başına adet" onChange={(v) => setPart(i, { count: Math.max(0, Math.round(v ?? 0)) })} />
+                      <td className="py-1.5 pl-2 text-right tabular-nums">{formatNumber(layout?.partGrams[i] ?? 0, 1)}</td>
+                      <td className="w-20 py-1.5 pl-2">
+                        <NumField
+                          value={p.count}
+                          ariaLabel="Set başına adet"
+                          className={countInputClass}
+                          onChange={(v) => setPart(i, { count: Math.max(0, Math.round(v ?? 0)) })}
+                        />
                       </td>
-                      <td className="py-1.5 pl-2 text-right">
+                      <td className="w-8 py-1.5 pl-1 text-right">
                         {s.stl!.parts!.length > 1 && (
-                          <button type="button" className="text-xs text-red-700 hover:underline" onClick={() => removePart(i)}>
-                            Çıkar
+                          <button
+                            type="button"
+                            title="Çıkar"
+                            aria-label={`${p.name} parçasını çıkar`}
+                            className="rounded px-1.5 text-base leading-none text-red-700 hover:bg-red-50"
+                            onClick={() => removePart(i)}
+                          >
+                            ×
                           </button>
                         )}
                       </td>
