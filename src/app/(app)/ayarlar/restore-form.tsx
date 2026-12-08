@@ -19,11 +19,11 @@ export function RestoreForm() {
         setMsg(null);
         try {
           const res = await fetch("/api/yedek", { method: "POST", body: new FormData(form) });
-          const body = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; counts?: Record<string, number> };
+          const body = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; counts?: Record<string, number>; files?: number };
           if (!res.ok || !body.ok) setMsg({ ok: false, text: body.error ?? "Geri yükleme başarısız." });
           else {
             const n = Object.values(body.counts ?? {}).reduce((a, b) => a + b, 0);
-            setMsg({ ok: true, text: `Geri yüklendi (${n} kayıt).` });
+            setMsg({ ok: true, text: `Geri yüklendi (${n} kayıt${body.files ? `, ${body.files} dosya` : ""}).` });
             form.reset();
             router.refresh();
           }

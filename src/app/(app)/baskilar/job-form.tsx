@@ -20,6 +20,7 @@ export interface JobFormInit {
   quoteId: number | null;
   modelFileId: number | null;
   notes: string;
+  forUtku: boolean;
   filaments: { spoolId: number | null; grams: number; hint: string | null }[];
 }
 
@@ -52,9 +53,9 @@ export function JobForm({
     () =>
       jobCost({
         hours: f.durationSec / 3600,
-        filaments: f.filaments.map((x) => ({ grams: x.grams, pricePerKg: spools.find((s) => s.id === x.spoolId)?.pricePerKg ?? 0 })),
+        filaments: f.filaments.map((x) => ({ grams: x.grams, pricePerKg: f.forUtku ? 0 : (spools.find((s) => s.id === x.spoolId)?.pricePerKg ?? 0) })),
         powerW: printer?.powerW ?? 0,
-        electricityTariff: tariff,
+        electricityTariff: f.forUtku ? 0 : tariff,
         wearPerHour: printer?.wearPerHour ?? 0,
         depreciationPerHour: printer?.depreciationPerHour ?? 0,
       }),
@@ -94,6 +95,24 @@ export function JobForm({
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
       <div className="space-y-4">
+        <button
+          type="button"
+          aria-pressed={f.forUtku}
+          onClick={() => set({ forUtku: !f.forUtku })}
+          className={`flex w-full items-center justify-between gap-3 rounded-lg border px-4 py-3 text-left shadow-sm transition-colors ${
+            f.forUtku ? "border-pink-400 bg-pink-50 text-pink-800" : "border-gray-200 bg-white text-gray-700 hover:border-pink-300"
+          }`}
+        >
+          <span>
+            <span className="font-semibold">Utku için ❤️</span>
+            <span className="block text-xs opacity-80">
+              {f.forUtku ? "Açık: filament ve elektrik maliyete eklenmiyor, stok yine düşülür." : "Seçersen filament ve elektrik maliyete eklenmez."}
+            </span>
+          </span>
+          <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${f.forUtku ? "bg-pink-200 text-pink-900" : "bg-gray-100 text-gray-600"}`}>
+            {f.forUtku ? "Açık" : "Kapalı"}
+          </span>
+        </button>
         <section className={box}>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <label className="block sm:col-span-2">

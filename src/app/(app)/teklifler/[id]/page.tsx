@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ConfirmButton } from "@/components/form";
 import { CopyButton } from "@/components/print-button";
-import { Alert, Badge, Card, LinkButton, PageHeader, Stat } from "@/components/ui";
+import { Alert, Badge, Card, LinkButton, PageHeader, Stat, UtkuBadge } from "@/components/ui";
 import { prisma } from "@/lib/db";
 import { formatDate, formatHours, formatMoney, formatNumber, formatPct } from "@/lib/format";
 import { parseBreakdown } from "@/lib/services/quotes";
@@ -52,6 +52,7 @@ export default async function QuotePage({ params }: { params: Promise<{ id: stri
           <span className="flex flex-wrap items-center gap-2">
             <Badge color={quoteStatusColor(q.status)}>{quoteStatusLabel(q.status)}</Badge>
             {q.isEstimate && <Badge color="amber">STL tahmini</Badge>}
+            {q.forUtku && <UtkuBadge />}
             <span>
               {formatDate(q.createdAt)}
               {q.customer && ` · ${q.customer}`}

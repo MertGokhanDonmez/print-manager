@@ -31,6 +31,7 @@ export default async function NewJobPage({ searchParams }: { searchParams: Promi
     quoteId: null,
     modelFileId: null,
     notes: "",
+    forUtku: false,
     filaments: [{ spoolId: null, grams: 0, hint: null }],
   };
 
@@ -44,6 +45,7 @@ export default async function NewJobPage({ searchParams }: { searchParams: Promi
         durationSec: q.printTimeSec * plates,
         piecesProduced: q.quantity,
         quoteId: q.id,
+        forUtku: q.forUtku,
         modelFileId: q.modelFileId,
         filaments: q.filaments.map((f) => ({
           spoolId: f.spoolId ?? matchSpool(f.material, f.colorHex, ref.spools)?.id ?? null,

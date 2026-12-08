@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Badge, Card, LinkButton, PageHeader } from "@/components/ui";
+import { Badge, Card, LinkButton, PageHeader, UtkuBadge } from "@/components/ui";
 import { prisma } from "@/lib/db";
 import { formatDate, formatMoney, formatNumber } from "@/lib/format";
 import { getSettings } from "@/lib/settings";
@@ -54,6 +54,7 @@ export default async function QuotesPage({ searchParams }: { searchParams: Promi
                     </p>
                   </div>
                   <div className="flex items-center gap-3">
+                    {q.forUtku && <UtkuBadge />}
                     {q.isEstimate && <Badge color="amber">Tahmin</Badge>}
                     <Badge color={quoteStatusColor(q.status)}>{quoteStatusLabel(q.status)}</Badge>
                     <div className="text-right">

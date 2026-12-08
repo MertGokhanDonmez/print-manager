@@ -124,6 +124,24 @@ export function Calculator({ refData, initial, quoteId }: { refData: CalcRef; in
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
       <div className="space-y-4">
+        <button
+          type="button"
+          aria-pressed={!!s.forUtku}
+          onClick={() => set({ forUtku: !s.forUtku })}
+          className={`flex w-full items-center justify-between gap-3 rounded-lg border px-4 py-3 text-left shadow-sm transition-colors ${
+            s.forUtku ? "border-pink-400 bg-pink-50 text-pink-800" : "border-gray-200 bg-white text-gray-700 hover:border-pink-300"
+          }`}
+        >
+          <span>
+            <span className="font-semibold">Utku için ❤️</span>
+            <span className="block text-xs opacity-80">
+              {s.forUtku ? "Açık: filament ve elektrik maliyete eklenmiyor." : "Seçersen filament ve elektrik maliyete eklenmez."}
+            </span>
+          </span>
+          <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${s.forUtku ? "bg-pink-200 text-pink-900" : "bg-gray-100 text-gray-600"}`}>
+            {s.forUtku ? "Açık" : "Kapalı"}
+          </span>
+        </button>
         {refData.model && (
           <div className={box}>
             <div className="flex flex-wrap items-center gap-2">

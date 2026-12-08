@@ -32,6 +32,12 @@ export default async function NewSalePage({ searchParams }: { searchParams: Prom
     quoteId: null,
     printJobId: null,
   };
+  let pricing = {
+    multipliers: { min: settings.multiplierMin, normal: settings.multiplierNormal, premium: settings.multiplierPremium },
+    roundingMode: settings.roundingMode as string,
+  };
+  /** Yuvarlanmamış birim maliyet: çarpan önerileri teklifle birebir aynı çıksın */
+  let exactUnitCost: number | null = null;
   let costHint = "Elle girin veya teklif/baskı üzerinden açın.";
   let title = "Satış kaydet";
 
@@ -57,6 +63,11 @@ export default async function NewSalePage({ searchParams }: { searchParams: Prom
       customer: quote.customer ?? "",
       quoteId: quote.id,
     });
+    pricing = {
+      multipliers: { min: quote.multiplierMin, normal: quote.multiplierNormal, premium: quote.multiplierPremium },
+      roundingMode: quote.roundingMode,
+    };
+    exactUnitCost = cost?.unitProductionCost ?? quote.unitCost;
     costHint = "Tekliften (işçilik ve risk dahil).";
     title = `Satış: ${quote.name}`;
   }
@@ -64,7 +75,8 @@ export default async function NewSalePage({ searchParams }: { searchParams: Prom
     init.printJobId = job.id;
     if (!quote) {
       init.quantity = Math.max(1, job.piecesProduced);
-      init.unitCost = r2(job.costTotal / Math.max(1, job.piecesProduced));
+      exactUnitCost = job.costTotal / Math.max(1, job.piecesProduced);
+      init.unitCost = r2(exactUnitCost);
       costHint = "Baskının makine maliyetinden (işçilik hariç).";
       title = `Satış: ${job.name}`;
     }
@@ -78,6 +90,7 @@ export default async function NewSalePage({ searchParams }: { searchParams: Prom
         platforms={platforms.map((p) => ({ id: p.id, name: p.name, commissionPct: p.commissionPct, commissionFixed: p.commissionFixed }))}
         currency={settings.currency}
         costHint={costHint}
+        pricing={{ ...pricing, exactUnitCost }}
       />
     </>
   );

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Badge, Card, LinkButton, PageHeader, Stat } from "@/components/ui";
+import { Badge, Card, LinkButton, PageHeader, Stat, UtkuBadge } from "@/components/ui";
 import { failureRatePct } from "@/lib/cost/calc-ref";
 import { prisma } from "@/lib/db";
 import { formatDate, formatHours, formatMoney, formatNumber, formatPct } from "@/lib/format";
@@ -83,6 +83,7 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
                   </p>
                 </div>
                 <div className="flex items-center gap-3">
+                  {j.forUtku && <UtkuBadge />}
                   <Badge color={jobStatusColor(j.status)}>{jobStatusLabel(j.status)}</Badge>
                   <span className="font-medium tabular-nums">{money(j.costTotal)}</span>
                 </div>

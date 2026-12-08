@@ -151,8 +151,8 @@ export default async function SettingsPage() {
 
       <Card title="Yedekleme" className="mt-4">
         <p className="text-sm text-gray-600">
-          Tüm veritabanı (ayarlar, yazıcılar, parçalar, makaralar, teklifler, baskılar, satışlar, bakım). Yüklenen model dosyaları ve
-          küçük resimler dahil değildir; onlar sunucudaki <code>uploads</code> klasöründedir.
+          Tüm veritabanı (ayarlar, yazıcılar, parçalar, makaralar, teklifler, baskılar, satışlar, bakım). JSON ve CSV'de yüklenen model
+          dosyaları ve küçük resimler yoktur; <strong>Tam yedek</strong> bunları da içerir (başka sunucuya taşımak için).
         </p>
         <div className="mt-3 flex flex-wrap gap-2">
           <a href="/api/yedek?format=json" className={buttonClass.secondary}>
@@ -160,6 +160,9 @@ export default async function SettingsPage() {
           </a>
           <a href="/api/yedek?format=csv" className={buttonClass.secondary}>
             CSV indir (zip)
+          </a>
+          <a href="/api/yedek?format=tam" className={buttonClass.secondary}>
+            Tam yedek indir (dosyalar dahil, zip)
           </a>
         </div>
         <div className="mt-4 border-t border-gray-100 pt-4">

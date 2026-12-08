@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ConfirmButton } from "@/components/form";
-import { Badge, Card, LinkButton, PageHeader, Stat } from "@/components/ui";
+import { Badge, Card, LinkButton, PageHeader, Stat, UtkuBadge } from "@/components/ui";
 import { prisma } from "@/lib/db";
 import { formatDate, formatHours, formatMoney, formatNumber } from "@/lib/format";
 import { getSettings } from "@/lib/settings";
@@ -36,6 +36,7 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
         subtitle={
           <span className="flex flex-wrap items-center gap-2">
             <Badge color={jobStatusColor(j.status)}>{jobStatusLabel(j.status)}</Badge>
+            {j.forUtku && <UtkuBadge />}
             <span>
               {formatDate(j.startedAt)} ·{" "}
               <Link href={`/yazici/${j.printer.id}`} className="hover:underline">

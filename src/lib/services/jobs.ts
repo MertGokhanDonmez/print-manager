@@ -21,6 +21,7 @@ export const jobInputSchema = z.object({
   quoteId: z.number().int().nullable(),
   modelFileId: z.number().int().nullable(),
   notes: z.string().max(5000).nullable(),
+  forUtku: z.boolean().default(false),
   filaments: z.array(z.object({ spoolId: z.number().int().positive("Makara seçin"), grams: n0 })).max(16),
 });
 export type JobInput = z.infer<typeof jobInputSchema>;
@@ -51,10 +52,11 @@ export async function createPrintJob(raw: unknown): Promise<number> {
       hours,
       filaments: filaments.map((f) => {
         const s = byId.get(f.spoolId)!;
-        return { grams: f.grams, pricePerKg: pricePerGram(s.price, s.initialG) * 1000 };
+        // Utku için: filament maliyete eklenmez (stoktan yine düşülür)
+        return { grams: f.grams, pricePerKg: input.forUtku ? 0 : pricePerGram(s.price, s.initialG) * 1000 };
       }),
       powerW: printer.powerW,
-      electricityTariff: settings.electricityTariff,
+      electricityTariff: input.forUtku ? 0 : settings.electricityTariff,
       wearPerHour: wearCostPerHour(printer.parts),
       depreciationPerHour: depreciationPerHour(printer),
     });
@@ -72,6 +74,7 @@ export async function createPrintJob(raw: unknown): Promise<number> {
         costTotal: cost.total,
         source: input.quoteId ? "QUOTE" : "MANUAL",
         notes: input.notes,
+        forUtku: input.forUtku,
         filaments: { create: filaments.map((f, i) => ({ spoolId: f.spoolId, grams: f.grams, cost: cost.filaments[i] })) },
       },
     });

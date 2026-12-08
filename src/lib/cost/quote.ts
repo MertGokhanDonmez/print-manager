@@ -102,6 +102,8 @@ export interface CalcState {
   roundingMode: string;
   selectedTier: PriceTier;
   customUnitPrice: number | null;
+  /** Utku için: filament ve elektrik maliyete eklenmez */
+  forUtku?: boolean;
 }
 
 export interface CalcResult {
@@ -184,10 +186,10 @@ export function computeCalc(input: CalcState): CalcResult {
     printTimeSec: s.printTimeSec,
     piecesPerPlate: s.piecesPerPlate,
     quantity: s.quantity,
-    filaments: s.filaments.map((f) => ({ grams: f.grams, pricePerGram: f.pricePerKg / 1000 })),
+    filaments: s.filaments.map((f) => ({ grams: f.grams, pricePerGram: s.forUtku ? 0 : f.pricePerKg / 1000 })),
     wastePct: s.wastePct,
     powerW: s.powerW,
-    electricityTariff: s.electricityTariff,
+    electricityTariff: s.forUtku ? 0 : s.electricityTariff,
     wearPerHour: s.wearPerHour,
     depreciationPerHour: s.depreciationPerHour,
     prepMinPerPlate: s.prepMin,

@@ -80,6 +80,7 @@ export const calcStateSchema = z.object({
   roundingMode: z.enum(["NONE", "END_9", "END_0"]),
   selectedTier: z.enum(["MIN", "NORMAL", "PREMIUM", "MARGIN", "CUSTOM"]),
   customUnitPrice: z.number().finite().min(0).nullable(),
+  forUtku: z.boolean().optional(),
 });
 
 export function parseCalcState(input: unknown): CalcState {
@@ -107,6 +108,7 @@ export async function saveQuote(input: unknown, quoteId: number | null): Promise
     modelFileId: s.modelFileId,
     plateIndex: s.plateIndex,
     isEstimate: s.kind === "STL",
+    forUtku: !!s.forUtku,
     printTimeSec: Math.round(s.printTimeSec),
     quantity: s.quantity,
     piecesPerPlate: s.piecesPerPlate,

@@ -5,6 +5,7 @@ import { useMemo, useState, useTransition, type ReactNode } from "react";
 import { NumField } from "@/components/num-field";
 import { buttonClass, inputClass } from "@/components/ui";
 import type { RefPlatform } from "@/lib/cost/calc-ref";
+import { priceOptions } from "@/lib/cost/pricing";
 import { saleProfit } from "@/lib/cost/records";
 import { formatMoney, formatPct } from "@/lib/format";
 import { saveSale } from "./actions";
@@ -45,11 +46,14 @@ export function SaleForm({
   platforms,
   currency,
   costHint,
+  pricing,
 }: {
   init: SaleFormInit;
   platforms: RefPlatform[];
   currency: string;
   costHint: string;
+  /** Çarpanlı fiyat önerileri için (teklif varsa tekliften, yoksa ayarlardan) */
+  pricing: { multipliers: { min: number; normal: number; premium: number }; roundingMode: string; exactUnitCost: number | null };
 }) {
   const router = useRouter();
   const [s, setS] = useState(init);
@@ -59,21 +63,42 @@ export function SaleForm({
   const money = (v: number) => formatMoney(v, currency);
   const nn = (v: number | null) => Math.max(0, v ?? 0);
 
-  const r = useMemo(
-    () =>
-      saleProfit({
+  const profitAt = (st: SaleFormInit) =>
+    saleProfit({
+      quantity: st.quantity,
+      unitPrice: st.unitPrice,
+      shippingCharged: st.shippingCharged,
+      vatPct: st.vatEnabled ? st.vatPct : null,
+      commissionPct: st.commissionPct,
+      commissionFixed: st.commissionFixed,
+      costBasis: st.unitCost * st.quantity,
+      shippingCost: st.shippingCost,
+      packagingCost: st.packagingCost,
+    });
+  const r = useMemo(() => profitAt(s), [s]);
+
+  // Çarpanlı öneriler: üretim maliyeti × çarpan + kargo/paketleme (hesaplama ekranıyla aynı kural)
+  const options = useMemo(() => {
+    // Birim maliyet elle değiştirilmediyse yuvarlanmamış değer (teklifteki fiyatla aynı sonuç)
+    const ex = pricing.exactUnitCost;
+    const unitCost = ex != null && Math.abs(Math.round(ex * 100) / 100 - s.unitCost) < 1e-9 ? ex : s.unitCost;
+    const productionCost = unitCost * s.quantity;
+    const fulfillmentCost = s.shippingCost + s.packagingCost;
+    return priceOptions(
+      {
         quantity: s.quantity,
-        unitPrice: s.unitPrice,
-        shippingCharged: s.shippingCharged,
+        productionCost,
+        fulfillmentCost,
+        totalCost: productionCost + fulfillmentCost,
         vatPct: s.vatEnabled ? s.vatPct : null,
         commissionPct: s.commissionPct,
         commissionFixed: s.commissionFixed,
-        costBasis: s.unitCost * s.quantity,
-        shippingCost: s.shippingCost,
-        packagingCost: s.packagingCost,
-      }),
-    [s],
-  );
+        roundingMode: pricing.roundingMode,
+      },
+      pricing.multipliers,
+      null,
+    ).map((o) => ({ ...o, sale: profitAt({ ...s, unitPrice: o.unitPrice }) }));
+  }, [s, pricing]);
 
   const submit = () => {
     setMsg(null);
@@ -89,6 +114,32 @@ export function SaleForm({
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
       <div className="space-y-4">
+        {s.unitCost > 0 && (
+          <section className={box}>
+            <h2 className="mb-2 font-semibold">Satış fiyatı önerisi</h2>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+              {options.map((o) => {
+                const on = Math.abs(s.unitPrice - o.unitPrice) < 0.005;
+                return (
+                  <button
+                    key={o.tier}
+                    type="button"
+                    onClick={() => set({ unitPrice: o.unitPrice })}
+                    className={`rounded-md border p-3 text-left ${on ? "border-blue-500 bg-blue-50" : "border-gray-200 hover:border-blue-300"}`}
+                  >
+                    <span className="block text-sm font-medium">{o.label}</span>
+                    <span className="block text-lg font-semibold tabular-nums">{money(o.unitPrice)}</span>
+                    <span className={`block text-xs font-medium ${o.sale.profit < 0 ? "text-red-700" : "text-green-700"}`}>
+                      Net kâr {money(o.sale.profit)}
+                      {o.sale.marginPct != null && ` · Marj ${formatPct(o.sale.marginPct, 1)}`}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            <p className="mt-2 text-xs text-gray-500">Birim satış fiyatına yazar; elle de değiştirebilirsiniz.</p>
+          </section>
+        )}
         <section className={box}>
           <div className={grid}>
             <L label="Tarih">

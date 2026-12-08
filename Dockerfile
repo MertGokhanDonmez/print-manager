@@ -35,6 +35,6 @@ COPY docker-entrypoint.sh ./
 
 RUN mkdir -p /app/data /app/uploads && chown -R node:node /app && chmod +x docker-entrypoint.sh
 USER node
-VOLUME ["/app/data", "/app/uploads"]
+# VOLUME satırı yok: kalıcı klasörler docker-compose (volumes) veya barındırma servisinin diski ile bağlanır
 EXPOSE 3000
 CMD ["./docker-entrypoint.sh"]

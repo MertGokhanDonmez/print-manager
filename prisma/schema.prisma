@@ -199,6 +199,7 @@ model Quote {
   modelFileId Int?
   plateIndex  Int?
   isEstimate  Boolean @default(false)
+  forUtku     Boolean @default(false) // Utku için: filament ve elektrik maliyete eklenmez
 
   // Girdiler (hesap anındaki kopya, ayar değişse de teklif sabit kalır)
   printTimeSec        Int
@@ -283,6 +284,7 @@ model PrintJob {
   costTotal      Float
   source         String   @default("MANUAL") // MANUAL | QUOTE | MQTT
   externalTaskId String?  @unique // MQTT task id
+  forUtku        Boolean  @default(false) // Utku için: filament ve elektrik maliyete eklenmez
   notes          String?
   createdAt      DateTime @default(now())
 

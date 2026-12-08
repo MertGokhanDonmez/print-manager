@@ -49,6 +49,19 @@ describe("computeCalc", () => {
     expect(r.selected?.profit).toBeCloseTo(100);
   });
 
+  it("Utku için: filament ve elektrik eklenmez, yıpranma ve risk kalır", () => {
+    const s = { ...state, powerW: 100, electricityTariff: 6, wearPerHour: 2, failureRiskPct: 5 };
+    const normal = computeCalc(s).cost;
+    const utku = computeCalc({ ...s, forUtku: true }).cost;
+    const line = (c: typeof normal, k: string) => c.lines.find((l) => l.key === k)!.amount;
+    expect(line(normal, "filament")).toBeCloseTo(50);
+    expect(line(normal, "electricity")).toBeCloseTo(0.6);
+    expect(line(utku, "filament")).toBe(0);
+    expect(line(utku, "electricity")).toBe(0);
+    expect(line(utku, "wear")).toBeCloseTo(2);
+    expect(utku.totalCost).toBeCloseTo(2 * 1.05);
+  });
+
   it("özel fiyat seçeneği", () => {
     const r = computeCalc({ ...state, customUnitPrice: 99, selectedTier: "CUSTOM" });
     expect(r.selected?.unitPrice).toBe(99);
