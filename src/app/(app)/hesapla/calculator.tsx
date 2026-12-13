@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition, type ReactNode } from "react";
 import { NumField } from "@/components/num-field";
 import { Alert, Badge, buttonClass, inputClass } from "@/components/ui";
+import { allPlatesSummary } from "@/lib/cost/all-plates";
 import { applyPlate, applyPlatform, applyPrinter, type CalcRef } from "@/lib/cost/calc-ref";
 import { computeCalc, stlGrams, type CalcFilament, type CalcState, type CalcStlPart } from "@/lib/cost/quote";
 import type { PriceTier } from "@/lib/cost/pricing";
@@ -48,6 +49,7 @@ export function Calculator({ refData, initial, quoteId }: { refData: CalcRef; in
 
   const set = (patch: Partial<CalcState>) => setS((prev) => ({ ...prev, ...patch }));
   const result = useMemo(() => computeCalc(s), [s]);
+  const allPlates = useMemo(() => allPlatesSummary(s, refData.plates, refData.spools), [s, refData.plates, refData.spools]);
   const { cost, options, selected, layout } = result;
   /** Çoklu STL: tabla, süre ve gram otomatik */
   const auto = !!layout && !layout.tooMany;
@@ -648,6 +650,71 @@ export function Calculator({ refData, initial, quoteId }: { refData: CalcRef; in
             {cost.plates} plate · {formatHours(cost.printHours)} · {formatNumber(cost.filamentGrams, 1)} g filament
           </p>
         </section>
+
+        {allPlates && (
+          <section className={box}>
+            <h2 className="mb-1 font-semibold">Tüm plateler ({allPlates.rows.length})</h2>
+            <p className="mb-2 text-xs text-gray-500">
+              Hepsi birlikte {allPlates.sets > 1 ? `${allPlates.sets} set` : "1 set"} · fiyat seçili kademeye göre. Satıra tıkla: o plate&apos;i aç.
+            </p>
+            <table className="w-full text-sm">
+              <thead className="text-xs text-gray-500">
+                <tr>
+                  <th className="py-1 text-left font-normal">Plate</th>
+                  <th className="py-1 text-right font-normal">Süre · g</th>
+                  <th className="py-1 text-right font-normal">Maliyet</th>
+                  <th className="py-1 text-right font-normal">Fiyat</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                {allPlates.rows.map((r) => (
+                  <tr
+                    key={r.index}
+                    className={`cursor-pointer hover:bg-gray-50 ${r.index === s.plateIndex ? "font-medium text-blue-700" : ""}`}
+                    onClick={() => {
+                      const p = refData.plates.find((x) => x.index === r.index);
+                      if (p) setS((prev) => applyPlate(prev, p, refData.spools));
+                    }}
+                  >
+                    <td className="py-1.5">{r.index}</td>
+                    <td className="py-1.5 text-right tabular-nums whitespace-nowrap">
+                      {formatHours(r.printHours)} · {formatNumber(r.grams, 0)}
+                    </td>
+                    <td className="py-1.5 text-right tabular-nums">{money(r.productionCost)}</td>
+                    <td className="py-1.5 text-right tabular-nums">{r.price ? money(r.price.grossTotal) : "-"}</td>
+                  </tr>
+                ))}
+                <tr className="font-semibold">
+                  <td className="py-2">Toplam</td>
+                  <td className="py-2 text-right tabular-nums whitespace-nowrap">
+                    {formatHours(allPlates.printHours)} · {formatNumber(allPlates.grams, 0)}
+                  </td>
+                  <td className="py-2 text-right tabular-nums">{money(allPlates.totalCost)}</td>
+                  <td className="py-2 text-right tabular-nums">{allPlates.selected ? money(allPlates.selected.grossTotal) : "-"}</td>
+                </tr>
+              </tbody>
+            </table>
+            {allPlates.fulfillmentCost > 0 && (
+              <p className="mt-1 text-xs text-gray-500">Toplam maliyete paketleme/kargo bir kez eklendi ({money(allPlates.fulfillmentCost)}).</p>
+            )}
+            <div className="mt-3 space-y-1">
+              {allPlates.options.map((o) => (
+                <div
+                  key={o.tier}
+                  className={`flex items-center justify-between rounded-md border px-3 py-1.5 text-sm ${
+                    o.tier === allPlates.selected?.tier ? "border-blue-500 bg-blue-50" : "border-gray-200"
+                  }`}
+                >
+                  <span>{o.label}</span>
+                  <span className="text-right">
+                    <span className="font-semibold tabular-nums">{money(o.grossTotal)}</span>
+                    <span className={`ml-2 text-xs ${o.profit < 0 ? "text-red-700" : "text-green-700"}`}>kâr {money(o.profit)}</span>
+                  </span>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
 
         <section className={box}>
           <h2 className="mb-2 font-semibold">Satış fiyatı</h2>
