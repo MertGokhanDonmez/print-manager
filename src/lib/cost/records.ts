@@ -70,3 +70,23 @@ export function saleProfit(i: SaleInput): SaleResult {
   const profit = netRevenue - commission - i.costBasis - i.shippingCost - i.packagingCost;
   return { revenue, vatAmount, netRevenue, commission, profit, marginPct: netRevenue > 0 ? (profit / netRevenue) * 100 : null };
 }
+
+export interface SaleUnitCost {
+  unitCost: number | null;
+  /** Hangi kaynağın kullanıldığı */
+  source: "QUOTE" | "JOB" | null;
+}
+
+/**
+ * Satışın birim üretim maliyeti: teklif ve gerçekleşen baskılardan HANGİSİ YÜKSEKSE o.
+ * Teklifte filament fiyatı elle 0 girilmişse teklif maliyeti gerçeğin çok altında kalır;
+ * baskı kaydı makaranın gerçek fiyatıyla hesaplandığı için zarara satış önlenir.
+ */
+export function saleUnitCost(i: { quoteUnitCost: number | null; jobs: { costTotal: number; pieces: number }[] }): SaleUnitCost {
+  const pieces = i.jobs.reduce((a, j) => a + Math.max(0, j.pieces), 0);
+  const jobUnit = pieces > 0 ? i.jobs.reduce((a, j) => a + Math.max(0, j.costTotal), 0) / pieces : null;
+  const quoteUnit = i.quoteUnitCost != null && Number.isFinite(i.quoteUnitCost) ? i.quoteUnitCost : null;
+  if (jobUnit != null && (quoteUnit == null || jobUnit > quoteUnit)) return { unitCost: jobUnit, source: "JOB" };
+  if (quoteUnit != null) return { unitCost: quoteUnit, source: "QUOTE" };
+  return { unitCost: null, source: null };
+}

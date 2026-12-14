@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyPlate, failureRatePct, matchSpool, type RefSpool } from "./calc-ref";
+import { applyPlate, failureRatePct, freeFilamentRows, matchSpool, type RefSpool } from "./calc-ref";
 import type { CalcState } from "./quote";
 
 const spools: RefSpool[] = [
@@ -46,5 +46,20 @@ describe("failureRatePct", () => {
   it("oran", () => {
     expect(failureRatePct(19, 1)).toBe(5);
     expect(failureRatePct(0, 0)).toBeNull();
+  });
+});
+
+describe("freeFilamentRows", () => {
+  const row = (pricePerKg: number, grams = 67.27, spoolId: number | null = 3) => ({ slot: 1, material: "PLA", colorHex: null, grams, spoolId, pricePerKg });
+
+  it("gram var ama kg fiyatı 0: maliyete girmeyen satır olarak döner", () => {
+    expect(freeFilamentRows([row(0)], false)).toEqual([0]);
+    expect(freeFilamentRows([row(235), row(0, 10, null)], false)).toEqual([1]);
+  });
+
+  it("Utku modunda veya gram 0 ise uyarı yok", () => {
+    expect(freeFilamentRows([row(0)], true)).toEqual([]);
+    expect(freeFilamentRows([row(0, 0)], false)).toEqual([]);
+    expect(freeFilamentRows([row(235)], false)).toEqual([]);
   });
 });

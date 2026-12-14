@@ -5,7 +5,7 @@ import { useMemo, useState, useTransition, type ReactNode } from "react";
 import { NumField } from "@/components/num-field";
 import { Alert, Badge, buttonClass, inputClass } from "@/components/ui";
 import { allPlatesSummary } from "@/lib/cost/all-plates";
-import { applyPlate, applyPlatform, applyPrinter, type CalcRef } from "@/lib/cost/calc-ref";
+import { applyPlate, applyPlatform, applyPrinter, freeFilamentRows, type CalcRef } from "@/lib/cost/calc-ref";
 import { computeCalc, stlGrams, type CalcFilament, type CalcState, type CalcStlPart } from "@/lib/cost/quote";
 import type { PriceTier } from "@/lib/cost/pricing";
 import { formatHours, formatMoney, formatNumber, formatPct } from "@/lib/format";
@@ -51,6 +51,8 @@ export function Calculator({ refData, initial, quoteId }: { refData: CalcRef; in
   const result = useMemo(() => computeCalc(s), [s]);
   const allPlates = useMemo(() => allPlatesSummary(s, refData.plates, refData.spools), [s, refData.plates, refData.spools]);
   const { cost, options, selected, layout } = result;
+  /** Gramı olup fiyatı 0 olan filament satırları: maliyete girmiyor */
+  const freeRows = freeFilamentRows(result.state.filaments, !!s.forUtku);
   /** Çoklu STL: tabla, süre ve gram otomatik */
   const auto = !!layout && !layout.tooMany;
   const eff = result.state;
@@ -410,6 +412,15 @@ export function Calculator({ refData, initial, quoteId }: { refData: CalcRef; in
           {refData.spools.length === 0 && (
             <div className="mb-3">
               <Alert>Stokta makara yok. Kg fiyatını elle girin veya Filament sayfasından makara ekleyin.</Alert>
+            </div>
+          )}
+          {freeRows.length > 0 && (
+            <div className="mb-3">
+              <Alert tone="red">
+                Filament kg fiyatı 0: {freeRows.map((i) => `${s.filaments[i].grams} g ${s.filaments[i].material}`).join(", ")} maliyete
+                eklenmiyor, fiyat gerçeğin çok altında çıkar. Makara seçin veya kg fiyatını girin (Utku'nun filamentiyse üstteki
+                &quot;Utku için&quot; düğmesini kullanın).
+              </Alert>
             </div>
           )}
           <div className="space-y-3">

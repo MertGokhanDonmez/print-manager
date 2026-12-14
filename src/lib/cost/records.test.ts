@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { jobCost, saleProfit } from "./records";
+import { jobCost, saleProfit, saleUnitCost } from "./records";
 
 describe("jobCost", () => {
   it("filament + elektrik + yıpranma + amortisman", () => {
@@ -101,5 +101,30 @@ describe("saleProfit", () => {
     expect(r.commission).toBe(0);
     expect(r.profit).toBe(-10);
     expect(r.marginPct).toBeNull();
+  });
+});
+
+describe("saleUnitCost", () => {
+  it("baskı teklifinden pahalıysa (ör. teklifte filament 0 girilmiş) baskının gerçek maliyeti alınır", () => {
+    // Gerçek vaka: teklif #7 5,92, ondan basılan baskı #29 21,44
+    const r = saleUnitCost({ quoteUnitCost: 5.92, jobs: [{ costTotal: 21.44, pieces: 1 }] });
+    expect(r.unitCost).toBeCloseTo(21.44);
+    expect(r.source).toBe("JOB");
+  });
+
+  it("teklif daha yüksekse (işçilik/risk dahil) teklif maliyeti kalır", () => {
+    const r = saleUnitCost({ quoteUnitCost: 30, jobs: [{ costTotal: 21.44, pieces: 1 }] });
+    expect(r.unitCost).toBe(30);
+    expect(r.source).toBe("QUOTE");
+  });
+
+  it("birden çok baskı: toplam maliyet / toplam adet", () => {
+    const r = saleUnitCost({ quoteUnitCost: null, jobs: [{ costTotal: 20, pieces: 2 }, { costTotal: 40, pieces: 2 }] });
+    expect(r.unitCost).toBeCloseTo(15);
+    expect(r.source).toBe("JOB");
+  });
+
+  it("hiçbir kaynak yoksa null", () => {
+    expect(saleUnitCost({ quoteUnitCost: null, jobs: [] }).unitCost).toBeNull();
   });
 });

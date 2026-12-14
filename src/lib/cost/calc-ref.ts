@@ -129,3 +129,9 @@ export function failureRatePct(success: number, failed: number): number | null {
   const total = success + failed;
   return total > 0 ? (failed / total) * 100 : null;
 }
+
+/** Gramı olup kg fiyatı 0 olan filament satırları (indeks): maliyete hiç girmiyorlar. Utku modunda bilerek 0. */
+export function freeFilamentRows(filaments: CalcFilament[], forUtku: boolean): number[] {
+  if (forUtku) return [];
+  return filaments.flatMap((f, i) => (f.grams > 0 && !(f.pricePerKg > 0) ? [i] : []));
+}

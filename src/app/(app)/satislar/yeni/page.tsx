@@ -3,6 +3,8 @@ import { prisma } from "@/lib/db";
 import { toDateInput } from "@/lib/format";
 import { parseBreakdown } from "@/lib/services/quotes";
 import { getSettings } from "@/lib/settings";
+import { multiplierUnitPrice } from "@/lib/cost/pricing";
+import { saleUnitCost } from "@/lib/cost/records";
 import { SaleForm, type SaleFormInit } from "../sale-form";
 
 const r2 = (v: number) => Math.round(v * 100) / 100;
@@ -70,6 +72,33 @@ export default async function NewSalePage({ searchParams }: { searchParams: Prom
     exactUnitCost = cost?.unitProductionCost ?? quote.unitCost;
     costHint = "Tekliften (işçilik ve risk dahil).";
     title = `Satış: ${quote.name}`;
+
+    // Teklifte filament fiyatı 0 girilmiş olabilir: gerçekleşen baskı daha pahalıysa onun maliyeti esas alınır.
+    const jobs = job ? [job] : await prisma.printJob.findMany({ where: { quoteId: quote.id, status: "SUCCESS" } });
+    const basis = saleUnitCost({
+      quoteUnitCost: exactUnitCost,
+      jobs: jobs.map((j) => ({ costTotal: j.costTotal, pieces: Math.max(1, j.piecesProduced) })),
+    });
+    if (basis.source === "JOB" && basis.unitCost != null) {
+      const quoteUnit = exactUnitCost;
+      exactUnitCost = basis.unitCost;
+      init.unitCost = r2(basis.unitCost);
+      const tier = quote.selectedTier === "MIN" ? quote.multiplierMin : quote.selectedTier === "PREMIUM" ? quote.multiplierPremium : quote.multiplierNormal;
+      init.unitPrice = Math.max(
+        init.unitPrice,
+        multiplierUnitPrice(tier, {
+          quantity: init.quantity,
+          productionCost: basis.unitCost * init.quantity,
+          fulfillmentCost: init.shippingCost + init.packagingCost,
+          totalCost: basis.unitCost * init.quantity + init.shippingCost + init.packagingCost,
+          vatPct: init.vatEnabled ? init.vatPct : null,
+          commissionPct: init.commissionPct,
+          commissionFixed: init.commissionFixed,
+          roundingMode: quote.roundingMode,
+        }),
+      );
+      costHint = `Baskının gerçek maliyeti (teklifteki ${r2(quoteUnit ?? 0)} gerçeğin altındaydı, filament fiyatı eksik olabilir).`;
+    }
   }
   if (job) {
     init.printJobId = job.id;
